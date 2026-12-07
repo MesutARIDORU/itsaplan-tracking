@@ -1,0 +1,4 @@
+interface:
+  display_name: "It’s a Plan Görev Takibi"
+  short_description: "Projeni bağla, görevleri ve doğrulama kanıtlarını takip et"
+  default_prompt: "$itsaplan-tracking ile bu projedeki geliştirme görevlerini It’s a Plan'da takip et."
