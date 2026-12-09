@@ -1,0 +1,34 @@
+<style>
+  .bakelor-itsaplan-header {
+    display: inline-block;
+    position: relative;
+    vertical-align: top;
+  }
+  .bakelor-itsaplan-header__art,
+  .bakelor-itsaplan-header svg {
+    display: block;
+    pointer-events: none;
+    user-select: none;
+  }
+  .bakelor-itsaplan-header__name {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding-inline-start: 24px;
+    color: transparent;
+    font: 500 14px/1 system-ui, sans-serif;
+    user-select: text;
+    white-space: nowrap;
+  }
+  .bakelor-itsaplan-header__name::selection { color: transparent; }
+  @media (forced-colors: active) {
+    .bakelor-itsaplan-header__art { visibility: hidden; }
+    .bakelor-itsaplan-header__name { color: CanvasText; padding-inline-start: 0; }
+    .bakelor-itsaplan-header__name::selection { color: HighlightText; }
+  }
+</style>
+<div class="bakelor-itsaplan-header">
+  <span class="bakelor-itsaplan-header__art" aria-hidden="true"><!-- artwork --></span>
+  <span class="bakelor-itsaplan-header__name">Bakelor It’s a Plan</span>
+</div>

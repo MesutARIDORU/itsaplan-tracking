@@ -11,19 +11,15 @@ Yardımcıları bu SKILL.md dosyasının yanındaki `scripts/` dizininden, kulla
 
 Skill her çağrıldığında ilk kullanıcıya görünür yanıtın başında **Bakelor It’s a Plan** logosunu kendi satırında göster. Ardından boş bir satır bırakıp görev özetini, listeyi veya kurulum sorusunu yaz. İlk işlem yerleşik seçim düğmelerini açıyorsa logoyu düğmelerden hemen önce sohbette göster. Aynı kullanımın sonraki mesajlarında başlığı yinelemek gerekmez.
 
-Logo sohbette 140 × 24 piksel yer kaplar. Yerel SVG destekleyen istemcide temaya uyum sağlayan [vektör logoyu](assets/bakelor-itsaplan.svg) kullan. SVG desteği belirsizse sohbetin zeminine uygun şeffaf PNG’yi seç. Boyutu doğal ölçüsünde gösteren Markdown için 140 × 24 dosyayı kullan. İstemci görüntüleme ölçüsünü 140 × 24 olarak sabitleyebiliyorsa yüksek yoğunluklu ekranda 2× dosyayı kullan.
+**Codex Desktop** sohbetinde imzayı yerleşik Visualize ile göster. İmza 140 × 24 piksel yer kaplar, temayı izler ve adı metin olarak seçilebilir. İlk kullanımda, bu `SKILL.md` dosyasının bulunduğu dizinden aşağıdaki yardımcıyı çalıştır. Argüman olarak istemcinin **bu sohbete** ayırdığı gerçek görselleştirme dizinini ver.
 
-| Sohbet zemini | 140 × 24 | 2× · 280 × 48 |
-| --- | --- | --- |
-| Açık veya tema bilgisi yok | [Açık tema PNG](assets/bakelor-itsaplan.png) | [Açık tema PNG 2×](assets/bakelor-itsaplan@2x.png) |
-| Koyu | [Koyu tema PNG](assets/bakelor-itsaplan-dark.png) | [Koyu tema PNG 2×](assets/bakelor-itsaplan-dark@2x.png) |
-
-Aşağıdaki Markdown satırını kod bloğunun dışında, yer tutucuyu **etkin skill dizininden seçtiğin dosyanın gerçek mutlak yoluyla** değiştirerek gönder. Görselleri ek olarak gösteren istemcide seçtiğin dosyayı ekle. Yalnızca metin gösteren istemcide başlığı **It’s a Plan** olarak yaz.
-
-```markdown
-![Bakelor It’s a Plan](<LOGONUN_MUTLAK_DOSYA_YOLU>)
+```sh
+python3 scripts/chat_header.py "SOHBETİN_GÖRSELLEŞTİRME_DİZİNİ"
 ```
 
+Yardımcının döndürdüğü `visualize…` satırını ilk yanıta olduğu gibi, kod bloğunun dışında ve kendi satırında yerleştir. Sonraki satırı boş bırak. Aynı sohbette imzayı tekrar göstermen istendiğinde o referansı kullan. Skill güncellendiyse yardımcıyı yeniden çalıştır. Bu kural ilerleme mesajı ve son yanıt için de geçerlidir.
+
+Diğer istemcilerde destekleniyorsa aynı vektör imzayı çerçevesiz, tıklama veya yakınlaştırma eylemi olmayan bir satır olarak göster. Yüzey yalnızca metin veya tıklanabilir medya destekliyorsa **Bakelor It’s a Plan** adını bağlantısız yaz. Kullanıcı logoyu dosya olarak istediğinde `assets/` içindeki SVG’yi veya temaya uygun 1× ya da 2× şeffaf PNG’yi paylaş.
 ## İlk bağlantı
 
 1. `project.py status --workspace KLASÖR` ile klasörün eşlemesini oku. `confirmed: true` ise sonraki işe kayıtlı bağlantıyla başla. Başka makineden gelen veya hedefi dışarıdan değişmiş bir eşlemede kayıtlı site ve projeyi gösterip bir kez doğrulat. Kullanıcı o bağlantıyı zaten verdiyse aynı soruyu tekrarlama. Takip etkinleştirilmemiş bir klasörde sıradan bir geliştirme isteği geldiğinde kendiliğinden proje seçme.
