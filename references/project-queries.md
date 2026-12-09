@@ -12,12 +12,14 @@ Her seçimde bağlı projenin güncel `get_project` sonucunu kullan. Aşağıdak
 
 Her eşleşen sütun için `list_issues` çağır. `projectKey` olarak doğrulanmış tam proje referansını, `columnId` olarak o sütunun kimliğini ver. `sort="priority"`, `dir="asc"`, `limit=500` kullan. Arşiv kayıtlarını dışarıda tut. Kullanıcı bir öncelik seçmişse o `priority` filtresini de gönder. Önceliği atanmamış görevler için dönen kayıtlardaki boş `priority` değerini kullan.
 
-Sonuçları görev kimliğine göre tekilleştir. Öncelik sırası **Acil** (`urgent`), **Yüksek** (`high`), **Orta** (`medium`), **Düşük** (`low`), **Atanmamış** (boş) şeklindedir. Öncelik görünümünü bu sırayla grupla. Seçilen listenin toplamını ve ilk on görevi tıklanabilir numara, başlık, durum ve öncelikle göster. Sonuç boşsa bunu tek cümleyle belirt. Daha çok sonuç varsa kaydedilmiş görünümün bağlantısını ver. Bir sütun sorgu sınırına ulaşmışsa sayıyı alt sınır olarak belirt. Başarısız bir sorguda hangi sütunun okunamadığını bildir.
+Sonuçları görev kimliğine göre tekilleştir. Öncelik sırası **Acil** (`urgent`), **Yüksek** (`high`), **Orta** (`medium`), **Düşük** (`low`), **Atanmamış** (boş) şeklindedir. Öncelik listesini bu sırayla grupla. Seçilen listenin toplamını ve ilk on görevi tıklanabilir numara, başlık, durum ve öncelikle aynı sohbet mesajında göster. Sonuç boşsa bunu tek cümleyle belirt. Bir sütun sorgu sınırına ulaşmışsa sayıyı alt sınır olarak belirt. Başarısız bir sorguda hangi sütunun okunamadığını bildir.
 
-## Seçimi panoda aç
+Getirilen sonuçlarda başka satırlar varsa **Sonraki 10** seçimini sun. Bu seçim aynı sorgunun sıralı sonuçlarındaki sonraki satırları sohbete yazar. Metin tabanlı istemcide kullanıcı “devamını göster” yazabilir. Kullanıcı başka bir liste seçtiğinde veya yenileme istediğinde MCP’den güncel sonuçları çekip ilk sayfadan başla.
+
+## Kullanıcı panoda açmayı istediğinde
 
 1. Doğrulanmış proje referansıyla `list_views` çağır. Erişilebilir proje görünümünü adıyla birlikte filtreleri ve gruplaması üzerinden eşleştir. Ek bir filtre veya gizlenmiş bir grup sonucu daraltıyorsa bu görünümü kullanma. Farklı takımlar aynı proje kodunu kullanabilir.
-2. Kullanıcı görünüm kısayollarını istediğinde eksik olan her görünümü aynı projede `create_view` ile bir kez oluştur. Yukarıdaki durum türlerini tek bir `statusType` koşulunun `values` dizisine ver. Tabloda her alt görevin ayrı satırda bir kez görünmesini sağla. Aşağıdaki örnek öncelik görünümü içindir.
+2. Uygun bir görünüm varsa doğrudan onun bağlantısını ver. İstenen pano kısayolu eksikse ilgili görünümü aynı projede `create_view` ile bir kez oluştur. Yukarıdaki durum türlerini tek bir `statusType` koşulunun `values` dizisine ver. Tabloda her alt görevin ayrı satırda bir kez görünmesini sağla. Aşağıdaki örnek öncelik görünümü içindir.
 
    ```json
    {
@@ -37,4 +39,4 @@ Sonuçları görev kimliğine göre tekilleştir. Öncelik sırası **Acil** (`u
 
 3. Diğer iki görünüm için adı, durum türlerini ve `group` değerini tablodan al. Mevcut kullanıcı görünümlerini koru. Oluşturma yanıtı belirsizse yeniden denemeden önce `list_views` ile eşleşeni ara. Sonraki sohbetlerde hazır görünümleri yeniden kullan.
 4. Her bağlantı için kaydedilmiş görünümün gerçek kimliğini kullan. Adres `{site}/{teamRef}/{key}/view/{id}` biçimindedir. Web sitesinin alt dizinini koru, takım ve proje kodunu ayrı yol parçaları olarak kodla. Bu bağlantı projenin mevcut erişim izinleriyle açılır.
-5. Görünüm kurulmamışsa veya yetki kısayol oluşturmaya yetmiyorsa sohbette seçim düğmelerini sun. Yalnızca metin destekleyen bir istemcide kullanıcı seçenek adını yazarak aynı güncel listeyi alabilir. Pano bağlantısı ile sohbette sorguyu çalıştıran seçeneği açıkça ayırt et.
+5. Görünümün açılması veya oluşturulması başarısız olursa bunu belirt. Erişilebilen görevleri sohbette göster.
