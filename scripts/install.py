@@ -12,7 +12,9 @@ from common import locked
 
 NAME = "itsaplan-tracking"
 FILES = (
-    "SKILL.md", "agents/openai.yaml", "assets/bakelor-itsaplan.svg", "assets/bakelor-itsaplan.png",
+    "SKILL.md", "agents/openai.yaml", "assets/bakelor-itsaplan.svg",
+    "assets/bakelor-itsaplan.png", "assets/bakelor-itsaplan@2x.png",
+    "assets/bakelor-itsaplan-dark.png", "assets/bakelor-itsaplan-dark@2x.png",
     "references/setup.md", "references/project-queries.md",
     "scripts/install.py", "scripts/common.py", "scripts/connect.py",
     "scripts/project.py", "scripts/evidence.py",

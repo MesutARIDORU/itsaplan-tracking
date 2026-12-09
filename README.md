@@ -20,7 +20,7 @@ Belirli bir araç için örneğin `python3 scripts/install.py --clients claude` 
 
 Takip etmek istediğin projeyi aç. Yeni bir sohbette **“Bu projeyi It’s a Plan ile takip et”** de. Projenin web bağlantısını aynı mesajda verirsen skill siteyi ve projeyi MCP üzerinden doğrular. Yalnızca site adresini verirsen ardından proje adını, kodunu veya bağlantısını sorar.
 
-Skill’i çağırdığında ilk sohbet yanıtının üstünde 140 × 24 piksel Bakelor It’s a Plan logosunu görürsün. Yalnızca metin gösteren istemcilerde aynı yerde **It’s a Plan** yazar.
+Skill’i çağırdığında ilk sohbet yanıtının üstünde 140 × 24 piksel Bakelor It’s a Plan logosunu görürsün. Görsel, istemciye göre SVG veya şeffaf PNG olarak gösterilir. Yalnızca metin gösteren istemcilerde aynı yerde **It’s a Plan** yazar.
 
 Proje seçimi klasöre kaydedilir. Skill, işe başlamadan önce sohbette aktif görevin numarasını, başlığını ve durumunu gösterir. Teslim tarihi, ilişkili görev veya yüksek öncelik varsa bunları da görürsün. Sohbette aktif veya ilişkili bir görev numarasına tıklayarak doğrudan o görevi açabilirsin. Panoda `AI` etiketine göre filtreleyerek skill’in açtığı görevleri ve alt görevleri görebilirsin.
 

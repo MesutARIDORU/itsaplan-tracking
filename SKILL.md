@@ -11,7 +11,14 @@ Yardımcıları bu SKILL.md dosyasının yanındaki `scripts/` dizininden, kulla
 
 Skill her çağrıldığında ilk kullanıcıya görünür yanıtın başında **Bakelor It’s a Plan** logosunu kendi satırında göster. Ardından boş bir satır bırakıp görev özetini, listeyi veya kurulum sorusunu yaz. İlk işlem yerleşik seçim düğmelerini açıyorsa logoyu düğmelerden hemen önce sohbette göster. Aynı kullanımın sonraki mesajlarında başlığı yinelemek gerekmez.
 
-Logo bu `SKILL.md` ile birlikte kurulur. Yerel SVG görsellerini sohbette gösterebilen istemcide [vektör logoyu](assets/bakelor-itsaplan.svg) kullan. SVG desteği belirsizse veya istemci yalnızca raster görsel gösteriyorsa [aynı logonun PNG kopyasını](assets/bakelor-itsaplan.png) kullan. İkisi de 140 × 24 pikseldir. Aşağıdaki Markdown satırını kod bloğunun dışında, yer tutucuyu **etkin skill dizininden seçtiğin dosyanın gerçek mutlak yoluyla** değiştirerek gönder. Görselleri ek olarak gösteren istemcide seçtiğin dosyayı ekle. Yalnızca metin gösteren istemcide başlığı **It’s a Plan** olarak yaz.
+Logo sohbette 140 × 24 piksel yer kaplar. Yerel SVG destekleyen istemcide temaya uyum sağlayan [vektör logoyu](assets/bakelor-itsaplan.svg) kullan. SVG desteği belirsizse sohbetin zeminine uygun şeffaf PNG’yi seç. Boyutu doğal ölçüsünde gösteren Markdown için 140 × 24 dosyayı kullan. İstemci görüntüleme ölçüsünü 140 × 24 olarak sabitleyebiliyorsa yüksek yoğunluklu ekranda 2× dosyayı kullan.
+
+| Sohbet zemini | 140 × 24 | 2× · 280 × 48 |
+| --- | --- | --- |
+| Açık veya tema bilgisi yok | [Açık tema PNG](assets/bakelor-itsaplan.png) | [Açık tema PNG 2×](assets/bakelor-itsaplan@2x.png) |
+| Koyu | [Koyu tema PNG](assets/bakelor-itsaplan-dark.png) | [Koyu tema PNG 2×](assets/bakelor-itsaplan-dark@2x.png) |
+
+Aşağıdaki Markdown satırını kod bloğunun dışında, yer tutucuyu **etkin skill dizininden seçtiğin dosyanın gerçek mutlak yoluyla** değiştirerek gönder. Görselleri ek olarak gösteren istemcide seçtiğin dosyayı ekle. Yalnızca metin gösteren istemcide başlığı **It’s a Plan** olarak yaz.
 
 ```markdown
 ![Bakelor It’s a Plan](<LOGONUN_MUTLAK_DOSYA_YOLU>)
