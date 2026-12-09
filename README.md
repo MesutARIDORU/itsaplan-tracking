@@ -18,6 +18,6 @@ Belirli bir araç için örneğin `python3 scripts/install.py --clients claude` 
 
 Takip etmek istediğin projeyi aç. Yeni bir sohbette **“Bu projeyi It’s a Plan ile takip et”** de. Projenin web bağlantısını aynı mesajda verirsen skill siteyi ve projeyi MCP üzerinden doğrular. Yalnızca site adresini verirsen ardından proje adını, kodunu veya bağlantısını sorar.
 
-Seçim klasöre kaydedilir. Sonraki sohbetlerde görevler aynı projede takip edilir.
+Seçim klasöre kaydedilir. Sonraki sohbetlerde görevler aynı projede takip edilir. Panoda `AI` etiketine göre filtreleyerek skill’in açtığı görevleri ve alt görevleri görebilirsin.
 
 [İstemciye göre MCP kurulumu ve kimlik doğrulama](references/setup.md) · [Görev ve kanıt takibi](SKILL.md)
