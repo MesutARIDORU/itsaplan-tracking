@@ -15,6 +15,26 @@ Yardımcıları bu SKILL.md dosyasının yanındaki `scripts/` dizininden, kulla
 4. Aktif istemcide seçilen adresi kullanan MCP bağlantısını bul. Eksikse kılavuzdaki `connect.py` ile kur. İstemcinin döndürdüğü bağlantı adıyla **o sunucunun** araçlarını çağır. Önce `list_projects` ile erişilebilen projeyi bul. Ad/kod aramasında birden fazla eşleşme varsa takım ve proje adlarıyla seçim iste. Bağlantı verilmişse hem `teamRef` hem `key` eşleşmeli. `get_project` çağrısında listeden gelen tam `ref` değerini kullan. Dönen proje kimliğini ve MCP erişimini doğrula. Sonuç yoksa kullanıcının erişimini veya bağlantısını kontrol et.
 5. `project.py bind` ile doğrulanmış site, uç nokta ve proje alanlarını kaydet. Doğrudan girilen proje bağlantısını da geçir. Yardımcı, klasördeki `.itsaplan/project.json` dosyasını ve dört aracın okuyabildiği proje talimatlarını hazırlar. Kullanıcı açıkça proje değiştirirse yeni hedefi aynı şekilde doğrulayıp `--replace` kullan. Başka bir projedeki açık kaydı yeni hedefe taşıma.
 
+## Sohbette aktif görev
+
+Takip edilen bir işe başladığında, önceki işi yeni bir sohbette sürdürdüğünde veya aktif görev değiştiğinde üzerinde çalışacağın kaydı bul ya da aç. Başlangıç durumunu panoya işledikten sonra `get_issue` veya `get_issue_by_number` ile ayrıntılarını oku. Asıl işe başlamadan önce kullanıcıya ayrı bir sohbet mesajı gönder. Alt görev üzerinde çalışıyorsan başlığa o kaydı al. Aynı kaydı aynı sohbette izlerken özeti bir kez göstermek yeterlidir.
+
+Mesajın ilk satırına **It’s a Plan**, altına kaydın `identifier` ve `title` değerlerini yaz. Ayrıntıları sohbetin dilinde normal Markdown olarak göster. Aşağıdaki şablonda yer tutucuları gerçek değerlerle değiştir ve yalnızca dolu satırları kullan.
+
+```markdown
+**It’s a Plan**
+
+**{görev numarası} · {görev başlığı}**
+
+- Durum · {pano sütunu}
+- Teslim tarihi · {gün ay yıl}
+- {ilişki türü} · {diğer görevin numarası} · {başlığı}
+```
+
+- Durum için `columnId` ile `get_project.columns` içindeki sütun adını eşleştir. `dueDate` varsa takvim gününü koruyarak yaz. Yüksek veya acil öncelik kaydedilmişse onu da göster. Doğrulanmış bir görev bağlantısı varsa görev numarasını tıklanabilir yap.
+- Üst ve alt görevleri `parent` ve `subtasks` alanlarından, diğer ilişkileri `links` alanından al. `blocks` ilişkisinde `inward` diğer görevin bu görevi engellediğini, `outward` bu görevin diğerini engellediğini belirtir. Açık bir engeli ve üst görevi önce göster. Çok ilişki varsa kalanların sayısını ver. Kapanmış veya arşivlenmiş bir bağımlılığı güncel engel olarak gösterme.
+- MCP erişilemiyorsa aynı başlığın altında görev bilgisinin doğrulanamadığını kısaca belirt. Bağlantı geri geldiğinde güncel kaydı okuyup özeti göster.
+
 ## Her geliştirme görevinde
 
 - Yeni sohbette bu klasörün eşlemesini oku. Aktif bağlantıdaki `get_project` sonucunun kimliğini kayıtlı `projectId` ile karşılaştır. Eski referans çalışmıyorsa aynı kurulumda `list_projects` ile aynı kimliği bulup güncel referansı kaydet. Site veya proje kimliği uyuşana kadar yazma işlemini beklet.
