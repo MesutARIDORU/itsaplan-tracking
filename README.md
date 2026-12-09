@@ -20,6 +20,6 @@ Takip etmek istediğin projeyi aç. Yeni bir sohbette **“Bu projeyi It’s a P
 
 Seçim klasöre kaydedilir. Skill, işe başlamadan önce sohbette **It’s a Plan** başlığı altında aktif görevin numarasını, başlığını ve durumunu gösterir. Teslim tarihi, ilişkili görev veya yüksek öncelik varsa bunları da görürsün. Sohbette aktif veya ilişkili bir görev numarasına tıklayarak doğrudan o görevi açabilirsin. Panoda `AI` etiketine göre filtreleyerek skill’in açtığı görevleri ve alt görevleri görebilirsin.
 
-Görev özetinden sonra **Bekleyen görevler**, **Devam edenler** veya **Önceliğe göre** düğmesini seç. Skill güncel listeyi MCP’den alıp aynı sohbete yazar. Düğme desteği olmayan istemcilerde seçeneğin adını veya menüdeki numarasını yazabilirsin. İstersen “panoda aç” diyerek web bağlantısını da alabilirsin. [Proje sorguları ve sonuç gösterimi](references/project-queries.md)
+Görev özetinden sonra **Bekleyen görevler**, **Devam edenler** veya **Önceliğe göre** seçeneğini aç. Sohbette çıkan listeden bir görev seç. Başlığını ve kapsamını gördükten sonra **Bunu yap** düğmesine basabilir veya “bunu yap” yazabilirsin. Skill bekleyen görevi başlatır, devam eden bir görevde ise aynı kayıt üzerinden çalışmayı sürdürür. **Listeye dön** ile başka bir görev seçebilirsin. Düğme desteği olmayan istemcilerde menüdeki numarayı veya görev kodunu yazabilirsin. [Sohbetten görev seçme](references/project-queries.md)
 
 [İstemciye göre MCP kurulumu ve kimlik doğrulama](references/setup.md) · [Görev ve kanıt takibi](SKILL.md)

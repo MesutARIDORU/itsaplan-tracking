@@ -1,6 +1,6 @@
 ---
 name: itsaplan-tracking
-description: Connect a workspace to It’s a Plan through MCP in Codex, Gemini CLI, Google Antigravity or Claude Code. Use when the user supplies a project name, code or web link for tracking, asks for setup, starts or resumes development in a bound workspace, or wants to see pending work, work in progress and priorities. Offer native chat choices and show the selected list in the same chat using live MCP data. Track tasks, subtasks, blockers, screenshot evidence and verification across chats. Türkçe tetikleyiciler arasında görev takibi, projeyi bağla, ticket aç, kaydı güncelle, bekleyen görevleri göster ve önceliğe göre listele bulunur.
+description: Connect a workspace to It’s a Plan through MCP in Codex, Gemini CLI, Google Antigravity or Claude Code. Use for project setup by name, code or web link, for development in a bound workspace, and to browse pending work, work in progress or priorities. Let the user pick a real issue in chat and say “do this” to start or resume it. Track tasks, subtasks, blockers, evidence and verification. Türkçe tetikleyiciler arasında görev takibi, projeyi bağla, ticket aç, kaydı güncelle, bekleyen görevleri göster, önceliğe göre listele ve seçtiğim görevi yap bulunur.
 ---
 
 # It’s a Plan ile proje takibi
@@ -38,9 +38,10 @@ Mesajın ilk satırına **It’s a Plan**, altına tıklanabilir görev numaras�
 
 ## Sohbetten proje görevlerine erişim
 
-- Başlangıç özetinden sonra veya kullanıcı menüyü istediğinde **Bekleyen görevler**, **Devam edenler** ve **Önceliğe göre** seçeneklerini sohbetin kendi yanıt düğmeleriyle sun. Codex’te mevcutsa `request_user_input_async` kullan. Soru “Hangi görev listesini burada göstereyim?” olsun. Seçenek değerleri yalnızca sohbetin dilindeki adlardır. Metin tabanlı istemcide aynı sırayı numaralandır. Bu menüye verilen sayı veya ad aynı sorguyu seçer.
-- Kullanıcı seçim yaptığında resmi MCP’den o andaki veriyi çek ve sonucu hemen aynı sohbete bir mesaj olarak yaz. Kullanıcı listeyi zaten belirtmişse doğrudan sorgula. Seçim isteğe bağlıdır. Devam eden bir geliştirme işi varsa seçim yanıtını beklemeden o işi sürdür.
-- Liste sorgusu salt okunurdur ve aktif görevi korur. Sayfalama dahil sorgu akışı sohbet içinde kalır. Kullanıcı ayrıca panoda açmayı veya web adresini paylaşmayı isterse ilgili kayıtlı görünümün bağlantısını ver. Tekil görev numaraları için yukarıdaki görev bağlantısı kuralını uygula. [Sorgular ve sonuç gösterimi](references/project-queries.md)
+- İşin başlangıç özetinde veya kullanıcı görev seçmek istediğinde **Bekleyen görevler**, **Devam edenler** ve **Önceliğe göre** seçeneklerini sohbetin yerleşik yanıt düğmeleriyle sun. Codex’te mevcutsa `request_user_input_async` kullan. Seçim isteğe bağlıdır. Açık bir soru varken menüyü çoğaltma. Menü kapatılmışsa kullanıcının tekrar istemesini bekle.
+- Liste seçilince resmi MCP’den güncel görevleri getir. Kullanıcı listenin adını zaten verdiyse bu adımdan başla. Sonuçlarla birlikte o sayfadaki gerçek görevleri **görev numarası · başlık** biçiminde seçilebilir düğmelerle sun. Liste boşsa diğer listeleri ve **Menüyü kapat** seçeneğini göster. Metin tabanlı istemcilerde aynı seçimleri numaralı olarak sun.
+- Bir görev seçilince `get_issue` ile o kaydı oku, kapsamını sohbette kısaca göster ve **Bunu yap**, **Listeye dön**, **Menüyü kapat** eylemlerini sun. Listeleme ve önizleme salt okunurdur. **Bunu yap** yanıtı, düğmenin sunulduğu görevi başlatır. Kullanıcı görev numarasıyla birlikte doğrudan çalışma talimatı verdiyse o talimatla başla.
+- Başlatırken proje ve görev kimliğini doğrula. Bekleyen kaydı devam sütununa taşı veya başlamış işe kaldığı yerden devam et. Seçilen kayıt üzerinde istenen işi gerçekleştir, doğrula ve sonucu o kayda işle. Pano görünümünü kullanıcı ayrıca istediğinde aç. [Görev seçimi, sayfalama ve işe başlama](references/project-queries.md)
 
 ## Her geliştirme görevinde
 

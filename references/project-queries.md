@@ -12,9 +12,20 @@ Her seçimde bağlı projenin güncel `get_project` sonucunu kullan. Aşağıdak
 
 Her eşleşen sütun için `list_issues` çağır. `projectKey` olarak doğrulanmış tam proje referansını, `columnId` olarak o sütunun kimliğini ver. `sort="priority"`, `dir="asc"`, `limit=500` kullan. Arşiv kayıtlarını dışarıda tut. Kullanıcı bir öncelik seçmişse o `priority` filtresini de gönder. Önceliği atanmamış görevler için dönen kayıtlardaki boş `priority` değerini kullan.
 
-Sonuçları görev kimliğine göre tekilleştir. Öncelik sırası **Acil** (`urgent`), **Yüksek** (`high`), **Orta** (`medium`), **Düşük** (`low`), **Atanmamış** (boş) şeklindedir. Öncelik listesini bu sırayla grupla. Seçilen listenin toplamını ve ilk on görevi tıklanabilir numara, başlık, durum ve öncelikle aynı sohbet mesajında göster. Sonuç boşsa bunu tek cümleyle belirt. Bir sütun sorgu sınırına ulaşmışsa sayıyı alt sınır olarak belirt. Başarısız bir sorguda hangi sütunun okunamadığını bildir.
+Sonuçları görev kimliğine göre tekilleştir. Öncelik sırası **Acil** (`urgent`), **Yüksek** (`high`), **Orta** (`medium`), **Düşük** (`low`), **Atanmamış** (boş) şeklindedir. Öncelik listesini bu sırayla grupla. Seçilen listenin toplamını ve bu sayfadaki görevleri tıklanabilir numara, başlık, durum ve öncelikle aynı sohbette göster. Sonuç boşsa bunu tek cümleyle belirt. Bir sütun sorgu sınırına ulaşmışsa sayıyı alt sınır olarak belirt. Başarısız bir sorguda hangi sütunun okunamadığını bildir.
 
-Getirilen sonuçlarda başka satırlar varsa **Sonraki 10** seçimini sun. Bu seçim aynı sorgunun sıralı sonuçlarındaki sonraki satırları sohbete yazar. Metin tabanlı istemcide kullanıcı “devamını göster” yazabilir. Kullanıcı başka bir liste seçtiğinde veya yenileme istediğinde MCP’den güncel sonuçları çekip ilk sayfadan başla.
+## Listeden görev seç
+
+Sonuç mesajının ardından “Hangi görev üzerinde çalışmak istersin?” sorusunu istemcinin seçim aracıyla sun. Her seçenek gerçek bir kaydın `identifier · title` metnini taşır. Benzer başlıkları görev numarası ayırt eder. Sohbet içinde her seçeneği doğrulanmış site, proje kimliği ve MCP’nin döndürdüğü sayısal görev kimliğiyle eşleştir. Metin tabanlı istemcide satır numarası gösterildiği sayfadaki kaydı seçer.
+
+Sayfaya en fazla on görev koy. İstemcinin seçenek sınırı daha küçükse sayfayı buna göre küçült. Daha fazla görev olduğunda **Sonraki** için yer ayır. **Listelere dön** ile üç listeye geri gidilir. Sonraki sayfa aynı sıralı sonuçlardan devam eder. Yeni liste veya yenileme seçimi önceki görev seçimini temizler ve güncel MCP verisiyle ilk sayfayı açar. Boş listede diğer iki listeyi ve **Menüyü kapat** seçeneğini sun.
+
+## Seçilen görevi yap
+
+1. Görevin düğmesine basıldığında o seçeneğin sayısal kimliğiyle `get_issue` çağır. Dönen `projectId` ve `identifier` değerlerini eşleştirmeyle karşılaştır. Numarayı, başlığı, pano durumunu ve istenen sonucu kısa bir önizleme olarak göster. Eylem sorusunun başlığında da görev numarası yer alsın.
+2. **Bunu yap** düğmesi veya aynı seçime verilen “bunu yap” yanıtı işe başlama talimatıdır. **Listeye dön** aynı sayfayı açar. **Menüyü kapat** seçimi kapatır. Geri dönüş ve kapatma önceki görev seçimini temizler. Bağlamda seçili görev yoksa “bunu yap” için görev seçeneklerini sun. Kullanıcı numarayı ve talimatı birlikte verirse doğrudan o kaydı çözümle.
+3. Başlama anında aynı görev ve proje kimliğini MCP’den yeniden doğrula. Kayıt açıksa `get_project.columns` üzerinden durumunu eşleştir. `backlog` veya `unstarted` durumunda `update_issue` çağrısına yalnızca seçilen `issueId` ile projenin `started` türündeki uygun `columnId` değerini ver. Zaten `started` ise mevcut ilerlemeyi okuyup işe devam et. Kayıt bu arada kapanmış, arşivlenmiş, taşınmış ya da erişilemez olmuşsa güncel durumu bildir ve listeyi yenile.
+4. Başlangıç özetinde seçilen görevi göster ve kayıtlı kapsamındaki ilk uygulanabilir adımı aynı sohbette gerçekleştir. Doğrulama ve kapanış için SKILL.md içindeki görev takibini izle. Aynı eylem yanıtı tekrar iletilirse mevcut çalışmayı ve kaydı kullan.
 
 ## Kullanıcı panoda açmayı istediğinde
 
