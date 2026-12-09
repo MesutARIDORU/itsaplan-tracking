@@ -19,19 +19,20 @@ Yardımcıları bu SKILL.md dosyasının yanındaki `scripts/` dizininden, kulla
 
 Takip edilen bir işe başladığında, önceki işi yeni bir sohbette sürdürdüğünde veya aktif görev değiştiğinde üzerinde çalışacağın kaydı bul ya da aç. Başlangıç durumunu panoya işledikten sonra `get_issue` veya `get_issue_by_number` ile ayrıntılarını oku. Asıl işe başlamadan önce kullanıcıya ayrı bir sohbet mesajı gönder. Alt görev üzerinde çalışıyorsan başlığa o kaydı al. Aynı kaydı aynı sohbette izlerken özeti bir kez göstermek yeterlidir.
 
-Mesajın ilk satırına **It’s a Plan**, altına kaydın `identifier` ve `title` değerlerini yaz. Ayrıntıları sohbetin dilinde normal Markdown olarak göster. Aşağıdaki şablonda yer tutucuları gerçek değerlerle değiştir ve yalnızca dolu satırları kullan.
+Mesajın ilk satırına **It’s a Plan**, altına tıklanabilir görev numarasını (`identifier`) ve görev başlığını (`title`) yaz. Ayrıntıları sohbetin dilinde normal Markdown olarak göster. Aşağıdaki şablonda yer tutucuları gerçek değerlerle değiştir ve yalnızca dolu satırları kullan.
 
 ```markdown
 **It’s a Plan**
 
-**{görev numarası} · {görev başlığı}**
+**[{görev numarası}]({görev adresi}) · {görev başlığı}**
 
 - Durum · {pano sütunu}
 - Teslim tarihi · {gün ay yıl}
-- {ilişki türü} · {diğer görevin numarası} · {başlığı}
+- {ilişki türü} · [{diğer görevin numarası}]({diğer görevin adresi}) · {başlığı}
 ```
 
-- Durum için `columnId` ile `get_project.columns` içindeki sütun adını eşleştir. `dueDate` varsa takvim gününü koruyarak yaz. Yüksek veya acil öncelik kaydedilmişse onu da göster. Doğrulanmış bir görev bağlantısı varsa görev numarasını tıklanabilir yap.
+- Sohbette bir görev numarası yazdığında onu doğrudan o görevin sayfasına bağla. Normal web adresi `{site}/{teamRef}/issue/{identifier}` biçimindedir. Eşlemedeki web sitesi adresinin sonundaki `/` işaretini kaldır, varsa kurulumun alt dizinini koru. `teamRef` için görevin ait olduğu projenin güncel MCP değerini kullan. `teamRef` ve `identifier` değerlerini ayrı URL yol parçaları olarak kodla. Bu adresi MCP yanıtında URL alanı bulunmadığında da oluşturabilirsin. Bağlantı mevcut oturum ve proje izinleriyle çalışır.
+- Durum için `columnId` ile `get_project.columns` içindeki sütun adını eşleştir. `dueDate` varsa takvim gününü koruyarak yaz. Yüksek veya acil öncelik kaydedilmişse onu da göster.
 - Üst ve alt görevleri `parent` ve `subtasks` alanlarından, diğer ilişkileri `links` alanından al. `blocks` ilişkisinde `inward` diğer görevin bu görevi engellediğini, `outward` bu görevin diğerini engellediğini belirtir. Açık bir engeli ve üst görevi önce göster. Çok ilişki varsa kalanların sayısını ver. Kapanmış veya arşivlenmiş bir bağımlılığı güncel engel olarak gösterme.
 - MCP erişilemiyorsa aynı başlığın altında görev bilgisinin doğrulanamadığını kısaca belirt. Bağlantı geri geldiğinde güncel kaydı okuyup özeti göster.
 
@@ -45,5 +46,5 @@ Mesajın ilk satırına **It’s a Plan**, altına kaydın `identifier` ve `titl
 - Mevcut bir görevi veya alt görevi güncellerken `AI` etiketini otomatik ekleme. Durum, açıklama ve ilerleme güncellemelerinde `update_issue` çağrısından `labelIds` alanını çıkar. Bu alan gönderildiğinde tüm etiket listesini değiştirir.
 - Kapsam, ilerleme ya da engel değiştiğinde mevcut kaydı güncelle. Bir başkasının notlarını, etiketlerini ve atamalarını koru. Cycle seçimini kullanıcının açık dönem kararına bırak. Bağlantı koparsa veya yazma yanıtı belirsizse aynı işlemi tekrarlamadan önce kaydı, alt görevleri, yorumları veya ekleri yeniden oku.
 - Görsel değişikliklerde doğrulanan ekrandan, kişisel bilgileri ve sırları dışarıda bırakan bir görüntü al. `evidence.py KAYNAK ÇIKTI.jpg` ile JPEG hazırla. Varsayılan kalite %70, büyük görüntülerde %65 ve %60 kullanılır. Yazıların okunabildiğini kontrol et. `add_attachment` ile `filename`, `contentType=image/jpeg` ve gerçek dosyanın Base64 içeriğini gönder. Dönen ek kimliğini doğrula. Görsel olmayan işlerde gerçek test sonucunu, ölçümü veya kısa bir log kesitini kanıt olarak kullan.
-- Tamamlandığında **Sonuç**, **Doğrulama** ve varsa **Açık kalanlar** başlıklarıyla kısa bir yorum yaz. Varsa gerçek PR bağlantısını ekle. Sonuç ve alt görevler doğrulandıktan sonra ilgili kayıtları panodaki tamamlandı durumuna taşı. Kullanıcıya gerçek kayıt numarasını ve varsa doğrulanmış bağlantısını ver.
+- Tamamlandığında **Sonuç**, **Doğrulama** ve varsa **Açık kalanlar** başlıklarıyla kısa bir yorum yaz. Varsa gerçek PR bağlantısını ekle. Sonuç ve alt görevler doğrulandıktan sonra ilgili kayıtları panodaki tamamlandı durumuna taşı. Son mesajda görev numarasını da aynı biçimde tıklanabilir yaz.
 - MCP kullanılamıyorsa hangi adımın aksadığını belirt. Bağımsız yerel çalışmayı sürdür, eşitlenmeyen işi devir özetinde tut. Erişim döndüğünde önce mevcut kayıtları kontrol et ve eksikleri tamamla. Başarılı bir MCP yanıtı almadan kayıt açıldı, dosya yüklendi veya görev kapandı deme.
