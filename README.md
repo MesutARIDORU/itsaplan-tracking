@@ -1,3 +1,5 @@
+![Bakelor It’s a Plan](assets/bakelor-itsaplan.svg)
+
 # It’s a Plan görev takibi
 
 Codex, Gemini CLI, Google Antigravity ve Claude Code için bir skill. Geliştirme görevlerini çalışma klasörüne bağladığın It’s a Plan projesinde takip eder. Aynı iş için açılmış kaydı bulur, ilerlemeyi günceller ve doğrulama kanıtlarını kayda ekler.
@@ -18,7 +20,9 @@ Belirli bir araç için örneğin `python3 scripts/install.py --clients claude` 
 
 Takip etmek istediğin projeyi aç. Yeni bir sohbette **“Bu projeyi It’s a Plan ile takip et”** de. Projenin web bağlantısını aynı mesajda verirsen skill siteyi ve projeyi MCP üzerinden doğrular. Yalnızca site adresini verirsen ardından proje adını, kodunu veya bağlantısını sorar.
 
-Seçim klasöre kaydedilir. Skill, işe başlamadan önce sohbette **It’s a Plan** başlığı altında aktif görevin numarasını, başlığını ve durumunu gösterir. Teslim tarihi, ilişkili görev veya yüksek öncelik varsa bunları da görürsün. Sohbette aktif veya ilişkili bir görev numarasına tıklayarak doğrudan o görevi açabilirsin. Panoda `AI` etiketine göre filtreleyerek skill’in açtığı görevleri ve alt görevleri görebilirsin.
+Skill’i çağırdığında ilk sohbet yanıtının üstünde 140 × 24 piksel Bakelor It’s a Plan logosunu görürsün. Yalnızca metin gösteren istemcilerde aynı yerde **It’s a Plan** yazar.
+
+Proje seçimi klasöre kaydedilir. Skill, işe başlamadan önce sohbette aktif görevin numarasını, başlığını ve durumunu gösterir. Teslim tarihi, ilişkili görev veya yüksek öncelik varsa bunları da görürsün. Sohbette aktif veya ilişkili bir görev numarasına tıklayarak doğrudan o görevi açabilirsin. Panoda `AI` etiketine göre filtreleyerek skill’in açtığı görevleri ve alt görevleri görebilirsin.
 
 Görev özetinden sonra **Bekleyen görevler**, **Devam edenler** veya **Önceliğe göre** seçeneğini aç. Sohbette çıkan listeden bir görev seç. Başlığını ve kapsamını gördükten sonra **Bunu yap** düğmesine basabilir veya “bunu yap” yazabilirsin. Skill bekleyen görevi başlatır, devam eden bir görevde ise aynı kayıt üzerinden çalışmayı sürdürür. **Listeye dön** ile başka bir görev seçebilirsin. Düğme desteği olmayan istemcilerde menüdeki numarayı veya görev kodunu yazabilirsin. [Sohbetten görev seçme](references/project-queries.md)
 

@@ -7,6 +7,16 @@ description: Connect a workspace to It’s a Plan through MCP in Codex, Gemini C
 
 Yardımcıları bu SKILL.md dosyasının yanındaki `scripts/` dizininden, kullanıcının çalışma klasörünü hedefleyerek çalıştır. Yeni makinede skill kurulumu, istemciye özel MCP bağlantısı ve oturum açma için [kurulum kılavuzunu](references/setup.md) kullan.
 
+## Sohbet açılışı
+
+Skill her çağrıldığında ilk kullanıcıya görünür yanıtın başında **Bakelor It’s a Plan** logosunu kendi satırında göster. Ardından boş bir satır bırakıp görev özetini, listeyi veya kurulum sorusunu yaz. İlk işlem yerleşik seçim düğmelerini açıyorsa logoyu düğmelerden hemen önce sohbette göster. Aynı kullanımın sonraki mesajlarında başlığı yinelemek gerekmez.
+
+Logo bu `SKILL.md` ile birlikte kurulur. Yerel SVG görsellerini sohbette gösterebilen istemcide [vektör logoyu](assets/bakelor-itsaplan.svg) kullan. SVG desteği belirsizse veya istemci yalnızca raster görsel gösteriyorsa [aynı logonun PNG kopyasını](assets/bakelor-itsaplan.png) kullan. İkisi de 140 × 24 pikseldir. Aşağıdaki Markdown satırını kod bloğunun dışında, yer tutucuyu **etkin skill dizininden seçtiğin dosyanın gerçek mutlak yoluyla** değiştirerek gönder. Görselleri ek olarak gösteren istemcide seçtiğin dosyayı ekle. Yalnızca metin gösteren istemcide başlığı **It’s a Plan** olarak yaz.
+
+```markdown
+![Bakelor It’s a Plan](<LOGONUN_MUTLAK_DOSYA_YOLU>)
+```
+
 ## İlk bağlantı
 
 1. `project.py status --workspace KLASÖR` ile klasörün eşlemesini oku. `confirmed: true` ise sonraki işe kayıtlı bağlantıyla başla. Başka makineden gelen veya hedefi dışarıdan değişmiş bir eşlemede kayıtlı site ve projeyi gösterip bir kez doğrulat. Kullanıcı o bağlantıyı zaten verdiyse aynı soruyu tekrarlama. Takip etkinleştirilmemiş bir klasörde sıradan bir geliştirme isteği geldiğinde kendiliğinden proje seçme.
@@ -19,11 +29,9 @@ Yardımcıları bu SKILL.md dosyasının yanındaki `scripts/` dizininden, kulla
 
 Takip edilen bir işe başladığında, önceki işi yeni bir sohbette sürdürdüğünde veya aktif görev değiştiğinde üzerinde çalışacağın kaydı bul ya da aç. Başlangıç durumunu panoya işledikten sonra `get_issue` veya `get_issue_by_number` ile ayrıntılarını oku. Asıl işe başlamadan önce kullanıcıya ayrı bir sohbet mesajı gönder. Alt görev üzerinde çalışıyorsan başlığa o kaydı al. Aynı kaydı aynı sohbette izlerken özeti bir kez göstermek yeterlidir.
 
-Mesajın ilk satırına **It’s a Plan**, altına tıklanabilir görev numarasını (`identifier`) ve görev başlığını (`title`) yaz. Ayrıntıları sohbetin dilinde normal Markdown olarak göster. Aşağıdaki şablonda yer tutucuları gerçek değerlerle değiştir ve yalnızca dolu satırları kullan.
+Tıklanabilir görev numarasını (`identifier`) ve görev başlığını (`title`) birlikte yaz. Bu özet açılış mesajıysa doğrudan logonun altına gelir. Ayrıntıları sohbetin dilinde normal Markdown olarak göster. Aşağıdaki şablonda yer tutucuları gerçek değerlerle değiştir ve yalnızca dolu satırları kullan.
 
 ```markdown
-**It’s a Plan**
-
 **[{görev numarası}]({görev adresi}) · {görev başlığı}**
 
 - Durum · {pano sütunu}
