@@ -1,0 +1,29 @@
+{
+  "name": "itsaplan-tracking",
+  "version": "1.0.0",
+  "description": "Install the It’s a Plan project-tracking skill for Codex, Gemini, Antigravity and Claude.",
+  "license": "UNLICENSED",
+  "bin": {
+    "itsaplan-tracking": "bin/itsaplan-tracking.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/itsaplan-tracking.cjs",
+    "SKILL.md",
+    "skill-files.txt",
+    "agents/openai.yaml",
+    "assets/",
+    "references/",
+    "scripts/*.py"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MesutARIDORU/itsaplan-tracking.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MesutARIDORU/itsaplan-tracking/issues"
+  },
+  "homepage": "https://github.com/MesutARIDORU/itsaplan-tracking#readme"
+}
