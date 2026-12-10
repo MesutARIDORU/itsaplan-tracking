@@ -150,17 +150,28 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--clients", nargs="+", choices=CLIENTS, default=CLIENTS)
     p.add_argument("--upgrade", action="store_true", help="Kurulu ortak kopyayı bu paketle güncelle.")
+    p.add_argument("--latest", action="store_true", help="GitHub’daki son kararlı sürümü bul ve kur.")
     args = p.parse_args()
     home = Path.home()
     source = Path(__file__).resolve().parents[1]
     canonical = installed_directory(home)
-    paths = package_paths((source / MANIFEST).read_bytes())
-    package = snapshot(source, paths)
-    if len(package) != len(paths):
-        raise ValueError("Skill paketinde eksik dosya var.")
+    if args.latest:
+        from update import UPDATE_ERRORS, github_latest_release, github_package
+        try:
+            tag, revision = github_latest_release()
+            package = github_package(revision)
+        except UPDATE_ERRORS as error:
+            raise ValueError(f"GitHub’daki son skill sürümü alınamadı. {error}") from error
+        print(f"It’s a Plan {tag} ({revision[:7]})")
+    else:
+        paths = package_paths((source / MANIFEST).read_bytes())
+        package = snapshot(source, paths)
+        if len(package) != len(paths):
+            raise ValueError("Skill paketinde eksik dosya var.")
     destinations = list(client_destinations(home, args.clients))
     with locked(canonical):
-        skipped = update_installation(canonical, package, destinations) if args.upgrade and canonical.exists() else []
+        upgrading = (args.upgrade or args.latest) and canonical.exists()
+        skipped = update_installation(canonical, package, destinations) if upgrading else []
         install_copy(package, canonical)
         for client, destination in destinations:
             if str(destination) in skipped:

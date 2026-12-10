@@ -1,4 +1,5 @@
 from datetime import date
+import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -10,6 +11,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import install
 import update
 from common import read_json
+
+
+class LatestReleaseTests(unittest.TestCase):
+    def test_resolves_the_published_tag_to_its_commit(self):
+        sha = "a" * 40
+        with patch.object(update, "fetch", side_effect=[
+            json.dumps({"tag_name": "v1.2.3", "target_commitish": "main"}),
+            json.dumps({"sha": sha}),
+        ]) as fetch:
+            self.assertEqual(update.github_latest_release(), ("v1.2.3", sha))
+        self.assertTrue(fetch.call_args_list[0].args[0].endswith("/releases/latest"))
+        self.assertTrue(fetch.call_args_list[1].args[0].endswith("/commits/refs%2Ftags%2Fv1.2.3"))
+
+    def test_rejects_non_release_tags_before_requesting_commit(self):
+        with patch.object(update, "fetch", return_value=b'{"tag_name":"main"}') as fetch:
+            with self.assertRaises(ValueError):
+                update.github_latest_release()
+        fetch.assert_called_once()
 
 
 class UpdateTests(unittest.TestCase):

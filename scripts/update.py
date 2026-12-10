@@ -19,7 +19,8 @@ from install import (
 
 
 REPO = "MesutARIDORU/itsaplan-tracking"
-HEAD_URL = f"https://api.github.com/repos/{REPO}/commits/main"
+REPO_API = f"https://api.github.com/repos/{REPO}"
+HEAD_URL = f"{REPO_API}/commits/main"
 MAX_ARCHIVE = 8 * 1024 * 1024
 UPDATE_ERRORS = (OSError, ValueError, KeyError, BadZipFile)
 
@@ -47,6 +48,15 @@ def valid_revision(value):
 
 def github_head():
     return valid_revision(json.loads(fetch(HEAD_URL, 256 * 1024))["sha"])
+
+
+def github_latest_release():
+    latest = json.loads(fetch(f"{REPO_API}/releases/latest", 256 * 1024))
+    tag = latest["tag_name"]
+    if not isinstance(tag, str) or not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", tag):
+        raise ValueError("GitHub’daki sürüm etiketi geçersiz.")
+    commit = json.loads(fetch(f"{REPO_API}/commits/refs%2Ftags%2F{tag}", 256 * 1024))
+    return tag, valid_revision(commit["sha"])
 
 
 def github_package(revision):

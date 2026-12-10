@@ -9,10 +9,10 @@ Codex, Gemini CLI, Google Antigravity ve Claude Code için bir skill. Geliştirm
 Node.js 18+ ve Python 3.9+ gerekir. Bu komut Codex, Gemini CLI, Antigravity ve Claude Code için ortak skill kopyasını kurar.
 
 ```sh
-npx --yes --package=https://github.com/MesutARIDORU/itsaplan-tracking/releases/download/v1.0.0/itsaplan-tracking-1.0.0.tgz itsaplan-tracking
+npx --yes --package=https://github.com/MesutARIDORU/itsaplan-tracking/releases/latest/download/itsaplan-tracking.tgz itsaplan-tracking --latest
 ```
 
-Komutun sonuna `--clients codex claude` ekleyerek istemci seçebilirsin. Mevcut ortak kurulumu bu sürüme geçirmek için `--upgrade`, seçenekleri görmek için `--help` ekle.
+Komut her açılışta GitHub’daki son kararlı sürümü bulur. Ortak kurulum varsa son kararlı sürüme geçirir. `--clients codex claude` ile istemci seçebilir, `--help` ile seçenekleri görebilirsin.
 
 [Python ile doğrudan kurulum](references/setup.md#python-ile-doğrudan-kurulum)
 

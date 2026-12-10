@@ -5,12 +5,12 @@
 Node.js 18+ ve Python 3.9+ ile terminalde çalıştır.
 
 ```sh
-npx --yes --package=https://github.com/MesutARIDORU/itsaplan-tracking/releases/download/v1.0.0/itsaplan-tracking-1.0.0.tgz itsaplan-tracking
+npx --yes --package=https://github.com/MesutARIDORU/itsaplan-tracking/releases/latest/download/itsaplan-tracking.tgz itsaplan-tracking --latest
 ```
 
 Dört istemci varsayılan olarak seçilir. Belirli istemciler için komutun sonuna `--clients gemini claude` ekle. Kurulum ortak kopyayı kişisel `.agents/skills` dizinine yerleştirir. İstemci dizinlerinde bu kopyaya bağlantı kurar. Dizin bağlantısı desteklenmiyorsa dosyaları kopyalar. Kurulumu tekrar çalıştırabilirsin.
 
-Eski ortak kurulumu bu sürüme geçirmek için aynı komuta `--upgrade` ekle. Sonraki sürümleri sohbetten onaylayabilirsin. Bir Git kaynak klasöründe doğrudan çalışan skill’i Git ile güncelle.
+`--latest` GitHub Releases’ta yayımlanmış son kararlı sürümü indirir ve varsa eski ortak kurulumu yükseltir. Belirli bir sürüm için o sürümün numaralı paketini kullan. Sonraki güncellemeleri sohbetten de onaylayabilirsin. Bir Git kaynak klasöründe doğrudan çalışan skill’i Git ile güncelle.
 
 Denetim makinenin yerel takvim gününü kullanır. Kişisel `.config/itsaplan-tracking/updates.json` dosyası aynı kullanıcıdaki istemciler arasında denetimi ve bekleyen teklifi eşler. Proje ve MCP ayar dosyalarına yazmaz. İstemci açık değilken de denetim istiyorsan istemcinin zamanlayıcısında kurulu yardımcıya `check` çağrısı yap. Yalnızca `update_available` sonucunda kullanıcıya teklif göster ve kurulum için o teklife verilen açık onayı bekle.
 
@@ -23,6 +23,10 @@ GitHub arşivini aç ve bu dizinde çalıştır. Windows’ta Python başlatıc�
 ```sh
 python3 scripts/install.py
 ```
+
+### GitHub sürümünü yayımla
+
+`package.json` sürümünü artırıp değişiklikleri GitHub’a gönder. Ardından `bash scripts/publish-release.sh SURUM_NOTLARI.md` çalıştır. Betik hem numaralı paketi hem de sabit kurulum bağlantısının kullandığı `itsaplan-tracking.tgz` dosyasını yayımlar.
 
 ## MCP bağlantısını kur
 

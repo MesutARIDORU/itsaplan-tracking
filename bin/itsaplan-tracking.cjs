@@ -7,9 +7,10 @@ const { version } = require('../package.json');
 const help = `Bakelor It’s a Plan · Kurulum
 
 Kullanım
-  itsaplan-tracking [install] [--clients İSTEMCİ ...] [--upgrade]
+  itsaplan-tracking [install] [--clients İSTEMCİ ...] [--latest | --upgrade]
 
   --clients  codex, gemini, antigravity veya claude. Varsayılanı dört istemci.
+  --latest   GitHub’daki son kararlı sürümü bulur ve kurar.
   --upgrade  Mevcut ortak skill kopyasını bu sürüme günceller.
   --help     Bu yardımı gösterir.
   --version  Paket sürümünü gösterir.
