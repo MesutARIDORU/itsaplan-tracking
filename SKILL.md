@@ -9,17 +9,17 @@ Find the helpers in the `scripts/` directory next to this file. Pass the user's 
 
 ## Chat opening
 
-Start the first user-visible message of each invocation with the **Bakelor It’s a Plan** signature on its own line. Leave a blank line before the issue summary, list, or setup question. If the first interaction uses native selection buttons, show the signature immediately before the buttons. One signature per invocation is enough.
+Show the **Bakelor It’s a Plan** signature once, on its own line at the start of each invocation. Leave a blank line before the message or show it immediately before the first selection buttons.
 
-In **Codex Desktop**, use Visualize for the signature. It occupies 140 × 24 pixels, follows the chat theme, and lets the user select the name as text. On first use, run the helper below from the directory containing this file. Pass the actual visualization directory allocated to **this chat**.
+In Codex Desktop, run this helper from the skill directory with the current chat’s visualization directory:
 
 ```sh
 python3 scripts/chat_header.py "CHAT_VISUALIZATION_DIRECTORY"
 ```
 
-Copy the returned `visualize…` line verbatim, on its own line outside a code fence. Leave the next line blank. Reuse the reference if the user asks for the signature again in the same chat. Run the helper again after updating the skill. This applies whether the first message is a progress update or a final answer.
+Use the returned `visualize…` line verbatim, outside a code fence. Reuse it in that chat and regenerate it after a skill update.
 
-In other clients, show the same borderless vector signature when the interface supports inline media without click or zoom controls. Use plain, unlinked **Bakelor It’s a Plan** text when that rendering is unavailable. If the user requests the logo file, share the SVG or the theme-appropriate transparent 1× or 2× PNG from `assets/`.
+In other clients, use the inline signature when supported or the plain name **Bakelor It’s a Plan**. Share the logo file from `assets/` if requested.
 
 ## Daily update check
 
