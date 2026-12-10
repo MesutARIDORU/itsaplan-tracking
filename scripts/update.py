@@ -6,6 +6,8 @@ from io import BytesIO
 import json
 from pathlib import Path
 import re
+import ssl
+import sys
 from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
 
@@ -24,7 +26,11 @@ UPDATE_ERRORS = (OSError, ValueError, KeyError, BadZipFile)
 
 def fetch(url, limit):
     request = Request(url, headers={"User-Agent": NAME})
-    with urlopen(request, timeout=8) as response:
+    macos_certificates = Path("/etc/ssl/cert.pem")
+    context = ssl.create_default_context()
+    if sys.platform == "darwin" and not ssl.get_default_verify_paths().cafile and macos_certificates.is_file():
+        context.load_verify_locations(cafile=str(macos_certificates))
+    with urlopen(request, timeout=8, context=context) as response:
         if response.geturl() != url:
             raise ValueError("GitHub isteği beklenmeyen bir adrese yönlendirildi.")
         data = response.read(limit + 1)
