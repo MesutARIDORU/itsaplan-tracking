@@ -16,6 +16,10 @@ python3 scripts/install.py
 
 Belirli bir araç için örneğin `python3 scripts/install.py --clients claude` komutunu kullanabilirsin.
 
+## Güncellemeler
+
+Skill, açıldığı gün GitHub’ı en fazla bir kez kontrol eder. Yeni bir sürüm bulursa **Şimdi güncelle** veya **Yarın tekrar sor** seçeneklerini gösterir. Aynı kullanıcıdaki dört istemci bu günlük hakkı paylaşır. Güncelleme onayladığın GitHub sürümünü uygular. [Eski bir kurulumdan geçiş ve zamanlanmış denetim](references/setup.md)
+
 ## İlk kullanım
 
 Takip etmek istediğin projeyi aç. Yeni bir sohbette **“Bu projeyi It’s a Plan ile takip et”** de. Projenin web bağlantısını aynı mesajda verirsen skill siteyi ve projeyi MCP üzerinden doğrular. Yalnızca site adresini verirsen ardından proje adını, kodunu veya bağlantısını sorar.

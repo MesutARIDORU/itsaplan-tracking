@@ -20,6 +20,15 @@ python3 scripts/chat_header.py "SOHBETİN_GÖRSELLEŞTİRME_DİZİNİ"
 Yardımcının döndürdüğü `visualize…` satırını ilk yanıta olduğu gibi, kod bloğunun dışında ve kendi satırında yerleştir. Sonraki satırı boş bırak. Aynı sohbette imzayı tekrar göstermen istendiğinde o referansı kullan. Skill güncellendiyse yardımcıyı yeniden çalıştır. Bu kural ilerleme mesajı ve son yanıt için de geçerlidir.
 
 Diğer istemcilerde destekleniyorsa aynı vektör imzayı çerçevesiz, tıklama veya yakınlaştırma eylemi olmayan bir satır olarak göster. Yüzey yalnızca metin veya tıklanabilir medya destekliyorsa **Bakelor It’s a Plan** adını bağlantısız yaz. Kullanıcı logoyu dosya olarak istediğinde `assets/` içindeki SVG’yi veya temaya uygun 1× ya da 2× şeffaf PNG’yi paylaş.
+
+## Günlük güncelleme
+
+Skill her etkinleştiğinde, kurulu kopyadaki `python3 scripts/update.py check` komutunu çalıştır. Yardımcı, makinenin yerel takvim günü başına GitHub’ı en fazla bir kez denetler. Aynı kullanıcıdaki Codex, Gemini, Antigravity, Claude ve zamanlanmış çağrılar ortak durum dosyasını kullanır.
+
+- Yalnızca `status: update_available` geldiğinde kullanıcıya dönen GitHub bağlantısını göster ve **Şimdi güncelle** ile **Yarın tekrar sor** seçeneklerini sun. Yerleşik yanıt düğmesi varsa kullan. Bu soruyu görev listesi seçiminden ayrı sun ve açık bir soru varsa güncelleme teklifini kısa bir metin olarak ilet. Güncelleme yanıtı beklenirken mevcut görevi sürdürebilirsin.
+- Kullanıcı o teklifi açıkça onaylarsa `python3 scripts/update.py apply TAM_SÜRÜM_KİMLİĞİ` çalıştır. Kimlik, teklifteki `revision` olmalı. **Yarın tekrar sor** yanıtında `defer TAM_SÜRÜM_KİMLİĞİ` çalıştır. Yanıt gelmezse sonraki yerel takvim günündeki denetim yeni bir teklif verebilir. Aynı gün tekrar sorma. Zamanlanmış denetim yalnızca teklifi iletir.
+- `updated` sonucu, yeni dosyaların kurulduğunu gösterir. Bir sonraki etkinleştirmede kurulu skill dosyasını baştan oku. Yardımcı ayrı yerel kopyaları `skipped` alanında bildirirse kullanıcıya bunları göster. Güncel durumda, aynı günlük denetimde veya geçici bağlantı hatasında normal iş akışına devam et.
+
 ## İlk bağlantı
 
 1. `project.py status --workspace KLASÖR` ile klasörün eşlemesini oku. `confirmed: true` ise sonraki işe kayıtlı bağlantıyla başla. Başka makineden gelen veya hedefi dışarıdan değişmiş bir eşlemede kayıtlı site ve projeyi gösterip bir kez doğrulat. Kullanıcı o bağlantıyı zaten verdiyse aynı soruyu tekrarlama. Takip etkinleştirilmemiş bir klasörde sıradan bir geliştirme isteği geldiğinde kendiliğinden proje seçme.

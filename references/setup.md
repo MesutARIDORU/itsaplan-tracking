@@ -10,6 +10,10 @@ python3 itsaplan-tracking/scripts/install.py
 
 Dört istemci varsayılan olarak seçilir. Belirli istemciler için örneğin `--clients gemini claude` ver. Kurulum ortak kopyayı kişisel `.agents/skills` dizinine yerleştirir. İstemci dizinlerinde bu kopyaya bağlantı kurar. Dizin bağlantısı desteklenmiyorsa dosyaları kopyalar. Kurulumu tekrar çalıştırabilirsin.
 
+Günlük denetimden önce kurulmuş bir sürüm varsa GitHub’daki güncel paketi indirip bir kez `python3 itsaplan-tracking/scripts/install.py --upgrade` çalıştır. Sonraki sürümleri sohbetten onaylayabilirsin. Bir Git kaynak klasöründe doğrudan çalışan skill’i Git ile güncelle.
+
+Denetim makinenin yerel takvim gününü kullanır. Kişisel `.config/itsaplan-tracking/updates.json` dosyası aynı kullanıcıdaki istemciler arasında denetimi ve bekleyen teklifi eşler. Proje ve MCP ayar dosyalarına yazmaz. İstemci açık değilken de denetim istiyorsan istemcinin zamanlayıcısında kurulu yardımcıya `check` çağrısı yap. Yalnızca `update_available` sonucunda kullanıcıya teklif göster ve kurulum için o teklife verilen açık onayı bekle.
+
 Çalışacağın projeyi aç. Yeni bir sohbette **“Bu projeyi It’s a Plan ile takip et”** de. Codex'te `$itsaplan-tracking`, Claude Code'da `/itsaplan-tracking` de kullanılabilir. Doğrudan projenin web bağlantısını bu ilk mesaja ekleyebilirsin.
 
 ## MCP bağlantısını kur
