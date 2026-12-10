@@ -31,3 +31,5 @@ Proje seçimi klasöre kaydedilir. Skill, işe başlamadan önce sohbette aktif 
 Görev özetinden sonra **Bekleyen görevler**, **Devam edenler** veya **Önceliğe göre** seçeneğini aç. Sohbette çıkan listeden bir görev seç. Başlığını ve kapsamını gördükten sonra **Bunu yap** düğmesine basabilir veya “bunu yap” yazabilirsin. Skill bekleyen görevi başlatır, devam eden bir görevde ise aynı kayıt üzerinden çalışmayı sürdürür. **Listeye dön** ile başka bir görev seçebilirsin. Düğme desteği olmayan istemcilerde menüdeki numarayı veya görev kodunu yazabilirsin. [Sohbetten görev seçme](references/project-queries.md)
 
 [İstemciye göre MCP kurulumu ve kimlik doğrulama](references/setup.md) · [Görev ve kanıt takibi](SKILL.md)
+
+[Başlangıç, görsel kanıt, ölçüm ve engel kaydı](references/delivery.md)

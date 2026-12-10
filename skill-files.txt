@@ -9,6 +9,7 @@ assets/bakelor-itsaplan-dark.png
 assets/bakelor-itsaplan-dark@2x.png
 references/setup.md
 references/project-queries.md
+references/delivery.md
 scripts/install.py
 scripts/common.py
 scripts/connect.py
