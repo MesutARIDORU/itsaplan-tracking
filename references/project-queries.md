@@ -1,40 +1,40 @@
-# Sohbetten proje görevlerini görüntüleme
+# Browse project issues from chat
 
-## Seçimi sohbette aç
+## Open the list menu
 
-Her seçimde bağlı projenin güncel `get_project` sonucunu kullan. Aşağıdaki durum türlerini `columns[].stateType` üzerinden o projenin sütun kimliklerine eşleştir. Bir durum türü birden fazla sütuna karşılık gelebilir.
+Use the bound project's current `get_project` result whenever the user selects a list. Match each status type below to the project's column IDs using `columns[].stateType`. More than one column can have the same status type. Localize menu labels and prompts to the user's language.
 
-| Seçenek | Dahil olan durum türleri | Görünümde gruplama |
+| Option | Included status types | Group by |
 | --- | --- | --- |
-| Bekleyen görevler | `backlog`, `unstarted` | Durum (`status`) |
-| Devam edenler | `started` | Durum (`status`) |
-| Önceliğe göre | `backlog`, `unstarted`, `started` | Öncelik (`priority`) |
+| Pending issues | `backlog`, `unstarted` | Status (`status`) |
+| In progress | `started` | Status (`status`) |
+| By priority | `backlog`, `unstarted`, `started` | Priority (`priority`) |
 
-Her eşleşen sütun için `list_issues` çağır. `projectKey` olarak doğrulanmış tam proje referansını, `columnId` olarak o sütunun kimliğini ver. `sort="priority"`, `dir="asc"`, `limit=500` kullan. Arşiv kayıtlarını dışarıda tut. Kullanıcı bir öncelik seçmişse o `priority` filtresini de gönder. Önceliği atanmamış görevler için dönen kayıtlardaki boş `priority` değerini kullan.
+Call `list_issues` for each matching column. Use the verified full project reference as `projectKey` and the column ID as `columnId`. Pass `sort="priority"`, `dir="asc"`, and `limit=500`. Exclude archived issues. If the user picks a priority, pass the matching `priority` filter. Use empty `priority` values in the returned issues for unassigned priority.
 
-Sonuçları görev kimliğine göre tekilleştir. Öncelik sırası **Acil** (`urgent`), **Yüksek** (`high`), **Orta** (`medium`), **Düşük** (`low`), **Atanmamış** (boş) şeklindedir. Öncelik listesini bu sırayla grupla. Seçilen listenin toplamını ve bu sayfadaki görevleri tıklanabilir numara, başlık, durum ve öncelikle aynı sohbette göster. Sonuç boşsa bunu tek cümleyle belirt. Bir sütun sorgu sınırına ulaşmışsa sayıyı alt sınır olarak belirt. Başarısız bir sorguda hangi sütunun okunamadığını bildir.
+Deduplicate by issue ID. Group the priority view in this order: **Urgent** (`urgent`), **High** (`high`), **Medium** (`medium`), **Low** (`low`), and **Unassigned** (empty). Show the total for the selected list and include each visible issue's clickable identifier, title, status, and priority in chat. Say when there are no results. If a column reaches the query limit, report the count as a lower bound. If a query fails, identify the column that could not be read.
 
-## Listeden görev seç
+## Select an issue
 
-Sonuç mesajının ardından “Hangi görev üzerinde çalışmak istersin?” sorusunu istemcinin seçim aracıyla sun. Her seçenek gerçek bir kaydın `identifier · title` metnini taşır. Benzer başlıkları görev numarası ayırt eder. Sohbet içinde her seçeneği doğrulanmış site, proje kimliği ve MCP’nin döndürdüğü sayısal görev kimliğiyle eşleştir. Metin tabanlı istemcide satır numarası gösterildiği sayfadaki kaydı seçer.
+After showing the results, use the client's selection tool to ask **“Which issue would you like to work on?”** Each option shows the real `identifier · title`. Identifiers distinguish similar titles. Associate each choice with the verified site, project ID, and numeric issue ID returned by MCP. In a text-only client, the numbered choice refers to the issue on the current page.
 
-Sayfaya en fazla on görev koy. İstemcinin seçenek sınırı daha küçükse sayfayı buna göre küçült. Daha fazla görev olduğunda **Sonraki** için yer ayır. **Listelere dön** ile üç listeye geri gidilir. Sonraki sayfa aynı sıralı sonuçlardan devam eder. Yeni liste veya yenileme seçimi önceki görev seçimini temizler ve güncel MCP verisiyle ilk sayfayı açar. Boş listede diğer iki listeyi ve **Menüyü kapat** seçeneğini sun.
+Show at most ten issues per page. Use fewer if the client has a smaller option limit. Reserve a spot for **Next** when another page is available. **Back to lists** returns to the three list options. Continue from the same sorted results on the next page. A new selection or refresh clears the previous issue choice and opens the first page with current MCP results. For an empty list, offer the other two lists and **Close menu**.
 
-## Seçilen görevi yap
+## Start the selected issue
 
-1. Görevin düğmesine basıldığında o seçeneğin sayısal kimliğiyle `get_issue` çağır. Dönen `projectId` ve `identifier` değerlerini eşleştirmeyle karşılaştır. Numarayı, başlığı, pano durumunu ve istenen sonucu kısa bir önizleme olarak göster. Eylem sorusunun başlığında da görev numarası yer alsın.
-2. **Bunu yap** düğmesi veya aynı seçime verilen “bunu yap” yanıtı işe başlama talimatıdır. **Listeye dön** aynı sayfayı açar. **Menüyü kapat** seçimi kapatır. Geri dönüş ve kapatma önceki görev seçimini temizler. Bağlamda seçili görev yoksa “bunu yap” için görev seçeneklerini sun. Kullanıcı numarayı ve talimatı birlikte verirse doğrudan o kaydı çözümle.
-3. Başlama anında aynı görev ve proje kimliğini MCP’den yeniden doğrula. Kayıt açıksa `get_project.columns` üzerinden durumunu eşleştir. `backlog` veya `unstarted` durumunda `update_issue` çağrısına yalnızca seçilen `issueId` ile projenin `started` türündeki uygun `columnId` değerini ver. Zaten `started` ise mevcut ilerlemeyi okuyup işe devam et. Kayıt bu arada kapanmış, arşivlenmiş, taşınmış ya da erişilemez olmuşsa güncel durumu bildir ve listeyi yenile.
-4. Başlangıç özetinde seçilen görevi göster ve kayıtlı kapsamındaki ilk uygulanabilir adımı aynı sohbette gerçekleştir. Doğrulama ve kapanış için SKILL.md içindeki görev takibini izle. Aynı eylem yanıtı tekrar iletilirse mevcut çalışmayı ve kaydı kullan.
+1. When the user selects an issue, call `get_issue` with its numeric ID. Verify the returned `projectId` and `identifier` against the selection. Show a brief preview with the number, title, board status, and expected outcome. Include the issue identifier in the action prompt.
+2. **Do this** or its localized equivalent authorizes work on the issue in that prompt. **Back to list** reopens the same page. **Close menu** closes the picker. Returning or closing clears the selection. If there is no current issue and the user says “do this,” present the issue choices. If they give the identifier with the instruction, resolve that issue directly.
+3. Verify the issue and project identities through MCP again when starting. For an open issue, use `get_project.columns` to map its status. From `backlog` or `unstarted`, send only the selected `issueId` and the appropriate `started` column's `columnId` to `update_issue`. If it is already `started`, read the latest progress and resume. If it was closed, archived, moved, or became inaccessible, report the current state and refresh the list.
+4. Show the chosen issue in the opening summary and take the first actionable step in the same chat. Follow the tracking workflow in [SKILL.md](../SKILL.md) through verification and closure. Reuse the current issue and work if the same action response is delivered again.
 
-## Kullanıcı panoda açmayı istediğinde
+## Open a board view on request
 
-1. Doğrulanmış proje referansıyla `list_views` çağır. Erişilebilir proje görünümünü adıyla birlikte filtreleri ve gruplaması üzerinden eşleştir. Ek bir filtre veya gizlenmiş bir grup sonucu daraltıyorsa bu görünümü kullanma. Farklı takımlar aynı proje kodunu kullanabilir.
-2. Uygun bir görünüm varsa doğrudan onun bağlantısını ver. İstenen pano kısayolu eksikse ilgili görünümü aynı projede `create_view` ile bir kez oluştur. Yukarıdaki durum türlerini tek bir `statusType` koşulunun `values` dizisine ver. Tabloda her alt görevin ayrı satırda bir kez görünmesini sağla. Aşağıdaki örnek öncelik görünümü içindir.
+1. Call `list_views` with the verified project reference. Match the view by name, filters, and grouping. Skip views where an extra filter or hidden group narrows the requested results. Different teams may use the same project key.
+2. If a suitable view exists, share its direct link. If it is missing, use `create_view` once in that project. Put the requested status types in a single `statusType` condition's `values` array. Give each subtask one separate table row. This example creates the priority view.
 
    ```json
    {
-     "name": "Önceliğe göre açık görevler",
+     "name": "Open issues by priority",
      "isPrivate": false,
      "filters": {
        "conditions": [
@@ -48,6 +48,6 @@ Sayfaya en fazla on görev koy. İstemcinin seçenek sınırı daha küçükse s
    }
    ```
 
-3. Diğer iki görünüm için adı, durum türlerini ve `group` değerini tablodan al. Mevcut kullanıcı görünümlerini koru. Oluşturma yanıtı belirsizse yeniden denemeden önce `list_views` ile eşleşeni ara. Sonraki sohbetlerde hazır görünümleri yeniden kullan.
-4. Her bağlantı için kaydedilmiş görünümün gerçek kimliğini kullan. Adres `{site}/{teamRef}/{key}/view/{id}` biçimindedir. Web sitesinin alt dizinini koru, takım ve proje kodunu ayrı yol parçaları olarak kodla. Bu bağlantı projenin mevcut erişim izinleriyle açılır.
-5. Görünümün açılması veya oluşturulması başarısız olursa bunu belirt. Erişilebilen görevleri sohbette göster.
+3. For the other two views, use the matching name, status types, and `group` from the table. Preserve existing views. After an ambiguous creation result, call `list_views` before retrying. Reuse saved views in future chats.
+4. Use the saved view's real ID in its link. The URL format is `{site}/{teamRef}/{key}/view/{id}`. Preserve the site's deployment subpath and encode the team and key as separate path segments. The link uses the project's existing access permissions.
+5. If opening or creating the view fails, mention the failure and show the issues that can be read in chat.

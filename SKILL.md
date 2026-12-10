@@ -1,78 +1,78 @@
 ---
 name: itsaplan-tracking
-description: Connect a workspace to It’s a Plan through MCP in Codex, Gemini CLI, Google Antigravity or Claude Code. Use for project setup by name, code or web link, for development in a bound workspace, and to browse pending work, work in progress or priorities. Let the user pick a real issue in chat and say “do this” to start or resume it. Track tasks, subtasks, blockers, evidence and verification. Türkçe tetikleyiciler arasında görev takibi, projeyi bağla, ticket aç, kaydı güncelle, bekleyen görevleri göster, önceliğe göre listele ve seçtiğim görevi yap bulunur.
+description: Connect a workspace to It’s a Plan through MCP in Codex, Gemini CLI, Google Antigravity, or Claude Code. Set up a project by name, key, or URL. Track development work, including issues, subtasks, blockers, evidence, and verification. Browse pending and in-progress work or view issues by priority, then select an issue in chat to start or resume it. Supports requests and replies in the user's language, including Turkish.
 ---
 
-# It’s a Plan ile proje takibi
+# Project tracking with It’s a Plan
 
-Yardımcıları bu SKILL.md dosyasının yanındaki `scripts/` dizininden, kullanıcının çalışma klasörünü hedefleyerek çalıştır. Yeni makinede skill kurulumu, istemciye özel MCP bağlantısı ve oturum açma için [kurulum kılavuzunu](references/setup.md) kullan.
+Find the helpers in the `scripts/` directory next to this file. Pass the user's workspace path when a helper takes one. See the [setup guide](references/setup.md) for installation, client-specific MCP configuration, and sign-in. Use the user's language for chat messages, menus, and newly written issues and comments.
 
-## Sohbet açılışı
+## Chat opening
 
-Skill her çağrıldığında ilk kullanıcıya görünür yanıtın başında **Bakelor It’s a Plan** logosunu kendi satırında göster. Ardından boş bir satır bırakıp görev özetini, listeyi veya kurulum sorusunu yaz. İlk işlem yerleşik seçim düğmelerini açıyorsa logoyu düğmelerden hemen önce sohbette göster. Aynı kullanımın sonraki mesajlarında başlığı yinelemek gerekmez.
+Start the first user-visible message of each invocation with the **Bakelor It’s a Plan** signature on its own line. Leave a blank line before the issue summary, list, or setup question. If the first interaction uses native selection buttons, show the signature immediately before the buttons. One signature per invocation is enough.
 
-**Codex Desktop** sohbetinde imzayı yerleşik Visualize ile göster. İmza 140 × 24 piksel yer kaplar, temayı izler ve adı metin olarak seçilebilir. İlk kullanımda, bu `SKILL.md` dosyasının bulunduğu dizinden aşağıdaki yardımcıyı çalıştır. Argüman olarak istemcinin **bu sohbete** ayırdığı gerçek görselleştirme dizinini ver.
+In **Codex Desktop**, use Visualize for the signature. It occupies 140 × 24 pixels, follows the chat theme, and lets the user select the name as text. On first use, run the helper below from the directory containing this file. Pass the actual visualization directory allocated to **this chat**.
 
 ```sh
-python3 scripts/chat_header.py "SOHBETİN_GÖRSELLEŞTİRME_DİZİNİ"
+python3 scripts/chat_header.py "CHAT_VISUALIZATION_DIRECTORY"
 ```
 
-Yardımcının döndürdüğü `visualize…` satırını ilk yanıta olduğu gibi, kod bloğunun dışında ve kendi satırında yerleştir. Sonraki satırı boş bırak. Aynı sohbette imzayı tekrar göstermen istendiğinde o referansı kullan. Skill güncellendiyse yardımcıyı yeniden çalıştır. Bu kural ilerleme mesajı ve son yanıt için de geçerlidir.
+Copy the returned `visualize…` line verbatim, on its own line outside a code fence. Leave the next line blank. Reuse the reference if the user asks for the signature again in the same chat. Run the helper again after updating the skill. This applies whether the first message is a progress update or a final answer.
 
-Diğer istemcilerde destekleniyorsa aynı vektör imzayı çerçevesiz, tıklama veya yakınlaştırma eylemi olmayan bir satır olarak göster. Yüzey yalnızca metin veya tıklanabilir medya destekliyorsa **Bakelor It’s a Plan** adını bağlantısız yaz. Kullanıcı logoyu dosya olarak istediğinde `assets/` içindeki SVG’yi veya temaya uygun 1× ya da 2× şeffaf PNG’yi paylaş.
+In other clients, show the same borderless vector signature when the interface supports inline media without click or zoom controls. Use plain, unlinked **Bakelor It’s a Plan** text when that rendering is unavailable. If the user requests the logo file, share the SVG or the theme-appropriate transparent 1× or 2× PNG from `assets/`.
 
-## Günlük güncelleme
+## Daily update check
 
-Skill her etkinleştiğinde, kurulu kopyadaki `python3 scripts/update.py check` komutunu çalıştır. Yardımcı, makinenin yerel takvim günü başına GitHub’ı en fazla bir kez denetler. Aynı kullanıcıdaki Codex, Gemini, Antigravity, Claude ve zamanlanmış çağrılar ortak durum dosyasını kullanır.
+Whenever the skill is invoked, run `python3 scripts/update.py check` from the installed copy. The helper checks GitHub at most once per local calendar day. Codex, Gemini, Antigravity, Claude, and scheduled checks under the same user account share the same state file.
 
-- Yalnızca `status: update_available` geldiğinde kullanıcıya dönen GitHub bağlantısını göster ve **Şimdi güncelle** ile **Yarın tekrar sor** seçeneklerini sun. Yerleşik yanıt düğmesi varsa kullan. Bu soruyu görev listesi seçiminden ayrı sun ve açık bir soru varsa güncelleme teklifini kısa bir metin olarak ilet. Güncelleme yanıtı beklenirken mevcut görevi sürdürebilirsin.
-- Kullanıcı o teklifi açıkça onaylarsa `python3 scripts/update.py apply TAM_SÜRÜM_KİMLİĞİ` çalıştır. Kimlik, teklifteki `revision` olmalı. **Yarın tekrar sor** yanıtında `defer TAM_SÜRÜM_KİMLİĞİ` çalıştır. Yanıt gelmezse sonraki yerel takvim günündeki denetim yeni bir teklif verebilir. Aynı gün tekrar sorma. Zamanlanmış denetim yalnızca teklifi iletir.
-- `updated` sonucu, yeni dosyaların kurulduğunu gösterir. Bir sonraki etkinleştirmede kurulu skill dosyasını baştan oku. Yardımcı ayrı yerel kopyaları `skipped` alanında bildirirse kullanıcıya bunları göster. Güncel durumda, aynı günlük denetimde veya geçici bağlantı hatasında normal iş akışına devam et.
+- When the result is `status: update_available`, show the returned GitHub link and offer **Update now** and **Ask again tomorrow**, localized to the user's language. Use the client's native selection buttons when available. Keep the update offer separate from the issue menu. If another question is already open, deliver the offer as a short text message. Continue the current work while waiting for the update decision.
+- After the user explicitly approves that offer, run `python3 scripts/update.py apply FULL_REVISION` with its exact `revision`. For **Ask again tomorrow**, run `defer FULL_REVISION`. If the user leaves the offer unanswered, the next local day's check can show a new offer. Ask at most once on any given day. A scheduled check can present the offer and then wait for approval.
+- An `updated` result confirms installation. Read the installed skill again on the next invocation. Tell the user about any separate copies listed in `skipped`. Continue normal work when the installation is current, the daily check has already run, or the check encounters a temporary connection issue.
 
-## İlk bağlantı
+## Connect a workspace
 
-1. `project.py status --workspace KLASÖR` ile klasörün eşlemesini oku. `confirmed: true` ise sonraki işe kayıtlı bağlantıyla başla. Başka makineden gelen veya hedefi dışarıdan değişmiş bir eşlemede kayıtlı site ve projeyi gösterip bir kez doğrulat. Kullanıcı o bağlantıyı zaten verdiyse aynı soruyu tekrarlama. Takip etkinleştirilmemiş bir klasörde sıradan bir geliştirme isteği geldiğinde kendiliğinden proje seçme.
-2. Eşleme istendiğinde önce **“Hangi It’s a Plan web adresini kullanıyorsun? İstersen doğrudan proje bağlantısını da verebilirsin.”** diye sor ve yanıtı bekle. Yalnızca site adresi verilirse ikinci soru **“Bu klasörü hangi projeye bağlayalım? Projenin adını, kodunu veya doğrudan web adresini verebilirsin.”** olsun. Kullanıcının diline uy. Sağlanan bilgiyi yeniden sorma.
-3. **Doğrudan proje bağlantısı tek başına yeterli girdidir.** Bağlantının başta veya ikinci soruda gelmesi aynı akışı başlatır. `project.py link --project-url BAĞLANTI` ile siteyi, takımı ve proje kodunu ayır. Önceden bir site seçildiyse `--site ADRES` ekle. İki site çelişirse hedefi netleştir. Özel bağlantı biçimlerinde sunucunun döndürdüğü ana proje bağlantısını kullan. Klasör adı veya daha önce başka projede kullanılan bir site varsayılan olamaz.
-4. Aktif istemcide seçilen adresi kullanan MCP bağlantısını bul. Eksikse kılavuzdaki `connect.py` ile kur. İstemcinin döndürdüğü bağlantı adıyla **o sunucunun** araçlarını çağır. Önce `list_projects` ile erişilebilen projeyi bul. Ad/kod aramasında birden fazla eşleşme varsa takım ve proje adlarıyla seçim iste. Bağlantı verilmişse hem `teamRef` hem `key` eşleşmeli. `get_project` çağrısında listeden gelen tam `ref` değerini kullan. Dönen proje kimliğini ve MCP erişimini doğrula. Sonuç yoksa kullanıcının erişimini veya bağlantısını kontrol et.
-5. `project.py bind` ile doğrulanmış site, uç nokta ve proje alanlarını kaydet. Doğrudan girilen proje bağlantısını da geçir. Yardımcı, klasördeki `.itsaplan/project.json` dosyasını ve dört aracın okuyabildiği proje talimatlarını hazırlar. Kullanıcı açıkça proje değiştirirse yeni hedefi aynı şekilde doğrulayıp `--replace` kullan. Başka bir projedeki açık kaydı yeni hedefe taşıma.
+1. Read the saved binding with `project.py status --workspace WORKSPACE`. If `confirmed: true`, use that binding. When a binding originated on another machine or its destination changed externally, show the saved site and project and confirm them once. Use a destination already supplied by the user. In an unbound workspace, leave ordinary development requests unbound unless the user asks to connect the project.
+2. For a new connection, ask **“Which It’s a Plan website do you use? You can also send the project URL directly.”** If the user provides only the site, ask **“Which project should this workspace use? You can send its name, key, or URL.”** Ask in the user's language and reuse information already provided.
+3. **A direct project URL is enough.** It can arrive with either answer. Use `project.py link --project-url PROJECT_URL` to extract the site, team, and project key. Pass `--site SITE_URL` if the site was already selected. Resolve any conflict between the two addresses. For custom URL formats, use the canonical project URL returned by the server. A folder name or a site used by a different project provides insufficient evidence for choosing a destination.
+4. Find the MCP connection for the selected site in the active client. Set it up with `connect.py` if needed. Call the selected server's tools using the alias returned by the client. Use `list_projects` to find the accessible project. If a name or key matches multiple projects, let the user choose using the team and project names. Given a direct URL, match both `teamRef` and `key`. Call `get_project` with the full `ref` from the list and verify the returned project ID and access. Investigate access or the connection if no project appears.
+5. Save the verified site, endpoint, and project fields with `project.py bind`. Include the direct project URL when it was provided. The helper creates `.itsaplan/project.json` and project instructions usable by all four clients. When the user explicitly changes projects, verify the new destination and pass `--replace`. Keep any open issue attached to its original project.
 
-## Sohbette aktif görev
+## Active issue in chat
 
-Takip edilen bir işe başladığında, önceki işi yeni bir sohbette sürdürdüğünde veya aktif görev değiştiğinde üzerinde çalışacağın kaydı bul ya da aç. Başlangıç durumunu panoya işledikten sonra `get_issue` veya `get_issue_by_number` ile ayrıntılarını oku. Asıl işe başlamadan önce kullanıcıya ayrı bir sohbet mesajı gönder. Alt görev üzerinde çalışıyorsan başlığa o kaydı al. Aynı kaydı aynı sohbette izlerken özeti bir kez göstermek yeterlidir.
+When starting tracked work, resuming it in a new chat, or switching to another issue, find or create the issue first. Record the starting status on the board and read its details with `get_issue` or `get_issue_by_number`. Send a separate summary before implementation. If working on a subtask, use that subtask in the heading. Show the summary once per issue in a given chat.
 
-Tıklanabilir görev numarasını (`identifier`) ve görev başlığını (`title`) birlikte yaz. Bu özet açılış mesajıysa doğrudan logonun altına gelir. Ayrıntıları sohbetin dilinde normal Markdown olarak göster. Aşağıdaki şablonda yer tutucuları gerçek değerlerle değiştir ve yalnızca dolu satırları kullan.
+Show the clickable issue `identifier` with its `title`. If this is the opening message, place the summary directly below the signature. Localize the labels and use standard Markdown. Include only fields with values.
 
 ```markdown
-**[{görev numarası}]({görev adresi}) · {görev başlığı}**
+**[{issue identifier}]({issue URL}) · {issue title}**
 
-- Durum · {pano sütunu}
-- Teslim tarihi · {gün ay yıl}
-- {ilişki türü} · [{diğer görevin numarası}]({diğer görevin adresi}) · {başlığı}
+- Status · {board column}
+- Due · {calendar date}
+- {relationship} · [{related issue identifier}]({related issue URL}) · {title}
 ```
 
-- Sohbette bir görev numarası yazdığında onu doğrudan o görevin sayfasına bağla. Normal web adresi `{site}/{teamRef}/issue/{identifier}` biçimindedir. Eşlemedeki web sitesi adresinin sonundaki `/` işaretini kaldır, varsa kurulumun alt dizinini koru. `teamRef` için görevin ait olduğu projenin güncel MCP değerini kullan. `teamRef` ve `identifier` değerlerini ayrı URL yol parçaları olarak kodla. Bu adresi MCP yanıtında URL alanı bulunmadığında da oluşturabilirsin. Bağlantı mevcut oturum ve proje izinleriyle çalışır.
-- Durum için `columnId` ile `get_project.columns` içindeki sütun adını eşleştir. `dueDate` varsa takvim gününü koruyarak yaz. Yüksek veya acil öncelik kaydedilmişse onu da göster.
-- Üst ve alt görevleri `parent` ve `subtasks` alanlarından, diğer ilişkileri `links` alanından al. `blocks` ilişkisinde `inward` diğer görevin bu görevi engellediğini, `outward` bu görevin diğerini engellediğini belirtir. Açık bir engeli ve üst görevi önce göster. Çok ilişki varsa kalanların sayısını ver. Kapanmış veya arşivlenmiş bir bağımlılığı güncel engel olarak gösterme.
-- MCP erişilemiyorsa aynı başlığın altında görev bilgisinin doğrulanamadığını kısaca belirt. Bağlantı geri geldiğinde güncel kaydı okuyup özeti göster.
+- Link every issue identifier shown in chat directly to the issue. The usual format is `{site}/{teamRef}/issue/{identifier}`. Trim the site's trailing slash and preserve any deployment subpath. Use the current `teamRef` returned by MCP for the issue's project. Encode the team and issue identifier as separate path segments. Build this URL if the MCP result omits it. It uses the user's existing session and project permissions.
+- Match `columnId` against `get_project.columns` for the column name. Preserve the calendar date of `dueDate` when formatting it. Show high or urgent priority when present.
+- Use `parent` and `subtasks` for the issue hierarchy and `links` for other relationships. For `blocks` links, `inward` means the other issue is blocking this one. `outward` means this issue is blocking the other one. Show open blockers and the parent first. When there are several links, include the number of remaining links. Exclude closed or archived dependencies from the active blocker summary.
+- If MCP is unavailable, state under the heading which issue details could not be verified. Once access returns, read the current issue and show the verified summary.
 
-## Sohbetten proje görevlerine erişim
+## Browse and select issues in chat
 
-- İşin başlangıç özetinde veya kullanıcı görev seçmek istediğinde **Bekleyen görevler**, **Devam edenler** ve **Önceliğe göre** seçeneklerini sohbetin yerleşik yanıt düğmeleriyle sun. Codex’te mevcutsa `request_user_input_async` kullan. Seçim isteğe bağlıdır. Açık bir soru varken menüyü çoğaltma. Menü kapatılmışsa kullanıcının tekrar istemesini bekle.
-- Liste seçilince resmi MCP’den güncel görevleri getir. Kullanıcı listenin adını zaten verdiyse bu adımdan başla. Sonuçlarla birlikte o sayfadaki gerçek görevleri **görev numarası · başlık** biçiminde seçilebilir düğmelerle sun. Liste boşsa diğer listeleri ve **Menüyü kapat** seçeneğini göster. Metin tabanlı istemcilerde aynı seçimleri numaralı olarak sun.
-- Bir görev seçilince `get_issue` ile o kaydı oku, kapsamını sohbette kısaca göster ve **Bunu yap**, **Listeye dön**, **Menüyü kapat** eylemlerini sun. Listeleme ve önizleme salt okunurdur. **Bunu yap** yanıtı, düğmenin sunulduğu görevi başlatır. Kullanıcı görev numarasıyla birlikte doğrudan çalışma talimatı verdiyse o talimatla başla.
-- Başlatırken proje ve görev kimliğini doğrula. Bekleyen kaydı devam sütununa taşı veya başlamış işe kaldığı yerden devam et. Seçilen kayıt üzerinde istenen işi gerçekleştir, doğrula ve sonucu o kayda işle. Pano görünümünü kullanıcı ayrıca istediğinde aç. [Görev seçimi, sayfalama ve işe başlama](references/project-queries.md)
+- In the opening summary or when the user asks to choose an issue, offer **Pending issues**, **In progress**, and **By priority**, localized to the user's language. Use native selection buttons, including `request_user_input_async` in Codex when available. Selection is optional. Keep one prompt open at a time. After the menu closes, wait for the user to reopen it.
+- When the user chooses or names a list, fetch its current issues through the official MCP connection. Offer the real issues on that page as **issue identifier · title** buttons. For an empty list, offer the other two lists and **Close menu**. In text-only clients, present numbered choices.
+- When the user chooses an issue, read it with `get_issue`, summarize the scope in chat, and offer **Do this**, **Back to list**, and **Close menu**. Listing and previewing are read-only. **Do this** starts the issue shown in the prompt. Follow a direct instruction when the user gives the issue identifier and tells you to work on it.
+- Verify the issue and project identities before starting. Move pending work to the in-progress column or resume work that is already in progress. Complete and verify the requested work, then update the issue. Open a board view when the user asks. [Issue selection, pagination, and start actions](references/project-queries.md)
 
-## Her geliştirme görevinde
+## For every development task
 
-- Görevi aldığında [teslim ve takip akışını](references/delivery.md) aç. Bağlı projedeki kaydı işe başlamadan devam durumuna al. Görsel değişiklikte mevcut ekranı ve taslağı uygulamadan önce, doğrulanmış ekranı teslimde ekle. Ölçülebilen bir iyileştirme varsa karşılaştırma için başlangıç değerini erken al. Engel, askı ve devam bilgisini olay gerçekleştiğinde doğrudan kayda işle.
-- Yeni sohbette bu klasörün eşlemesini oku. Aktif bağlantıdaki `get_project` sonucunun kimliğini kayıtlı `projectId` ile karşılaştır. Eski referans çalışmıyorsa aynı kurulumda `list_projects` ile aynı kimliği bulup güncel referansı kaydet. Site veya proje kimliği uyuşana kadar yazma işlemini beklet.
-- İşin başında başlık ve ayırt edici terimlerle o projede `search_issues` çağır. Kullanıcı bir kayıt numarası verdiyse doğrudan `get_issue_by_number` ile aç ve proje kimliğini karşılaştır. Aynı işi kapsayan kaydı kullan. Tamamlanmış farklı bir teslimata ait benzer başlık, yeni işi o kayda eklemek için yeterli değildir.
-- Yeni kayıt gerekiyorsa başlığı istenen sonuçla yaz. Açıklamaya kapsamı ve tamamlandığını nasıl anlayacağımızı ekle. Hatalarda görülen ve beklenen davranışı yaz. Panodaki gerçek sütun ve tür kimliklerini kullan. Çalışma başladığında kaydı devam durumuna al. Bağımsız teslimatları aynı ana kayda bağlı alt görevlere ayır. Alt görev özelliği kapalıysa projenin desteklediği kontrol listesini veya açıklamayı kullan.
-  - Yeni görev veya alt görev açacağın zaman bağlı projenin `get_project` yanıtındaki `labels` listesinden `AI` etiketini bul. Önce tam adı, ardından büyük/küçük harf farkıyla aynı adı eşleştir. Bulamazsan aynı projede `create_label` ile `AI` oluştur. Çakışma veya yanıt kaybında projeyi yeniden okuyup oluşan etiketi kullan. Etiket kimliğini doğrulayamazsan kayıt açılışını beklet ve nedeni bildir.
-  - `create_issue` çağrısında bu kimliği görev için seçilen diğer etiketlerle birlikte, tekrarsız olarak `labelIds` alanına ekle. Alt görevde aynı çağrıya `parentId` de ver. Böylece bir kişinin açtığı görevin altında skill’in açtığı alt görev kendi `AI` etiketini alır.
-- Mevcut bir görevi veya alt görevi güncellerken `AI` etiketini otomatik ekleme. Durum, açıklama ve ilerleme güncellemelerinde `update_issue` çağrısından `labelIds` alanını çıkar. Bu alan gönderildiğinde tüm etiket listesini değiştirir.
-- Türkçe başlık, açıklama ve yorum yazarken kuruluysa **İnsanlık öldü mü?** becerisinin teknik yazım ilkelerini uygula. Teslim rehberindeki kısa not biçimini ve gerçek ölçümleri koru.
-- Bir başkasının notlarını, etiketlerini ve atamalarını koru. Cycle seçimini kullanıcının açık dönem kararına bırak. Bağlantı koparsa veya yazma yanıtı belirsizse aynı işlemi tekrarlamadan önce kaydı, alt görevleri, yorumları veya ekleri yeniden oku.
-- Tamamlandığında sonucu, doğrulamayı ve varsa açık kalanları kayda işle. Varsa gerçek PR bağlantısını ekle. Sonuç ve alt görevler doğrulandıktan sonra ilgili kayıtları panodaki tamamlandı durumuna taşı. Son mesajda görev numarasını da aynı biçimde tıklanabilir yaz.
-- MCP kullanılamıyorsa hangi adımın aksadığını belirt. Bağımsız yerel çalışmayı sürdür, eşitlenmeyen işi devir özetinde tut. Erişim döndüğünde önce mevcut kayıtları kontrol et ve eksikleri tamamla. Başarılı bir MCP yanıtı almadan kayıt açıldı, dosya yüklendi veya görev kapandı deme.
+- Read the [delivery and tracking workflow](references/delivery.md) when you take on the task. Put the issue in progress before implementation. For visual work, attach the existing screen and proposed design before implementation, then attach the verified screen at delivery. Capture a baseline early for measurable improvements. Record blockers, pauses, and resumption when they occur.
+- In a new chat, read the workspace binding. Compare the active connection's `get_project` result with its saved `projectId`. If the old reference fails, use `list_projects` on the same installation to find the same ID and save its current reference. Wait for the site and project IDs to match before writing.
+- Use `search_issues` at the start with the title and distinctive terms. When the user provides an identifier, call `get_issue_by_number` directly and check the project ID. Reuse the issue that covers the same work. A similar title on a completed issue is insufficient if it covered a different deliverable.
+- If a new issue is needed, title it for the intended outcome. Describe the scope and how to verify completion. For a bug, describe observed and expected behavior. Use actual board column and issue type IDs. Move the issue to the in-progress column when work starts. Put independent deliverables in subtasks. Use the project's checklist or description if subtasks are disabled.
+  - When creating an issue or subtask, find the `AI` label in `get_project.labels`. Match the exact name first and then check case-insensitively. If absent, create it in the same project with `create_label`. After a conflict or a lost response, reread the project and use the confirmed label. If its ID remains unverified, wait before creating an issue and report the reason.
+  - Add the label ID to `create_issue.labelIds` alongside any other selected labels, without duplicates. Pass `parentId` for subtasks. A subtask created by the skill gets its own `AI` label even if a person created the parent.
+- Update existing issues and subtasks without adding the `AI` label. Omit `labelIds` from `update_issue` when changing status, description, or progress. Supplying that field replaces the entire label list.
+- For Turkish titles, descriptions, and comments, apply the technical writing guidance from **İnsanlık öldü mü?** when installed. Preserve the delivery guide's brief note format and measured facts.
+- Preserve other people's notes, labels, and assignments. Assign a cycle only when the user explicitly schedules the work for that period. After a lost connection or ambiguous response to a write, reread the issue, subtasks, comments, or attachments before retrying.
+- Record the outcome, verification, and any remaining work. Include the actual PR link when available. Move the relevant issues to the completed column after verifying the outcome and subtasks. Include the clickable issue identifier in the final reply.
+- If MCP is unavailable, say which step failed. Continue independent local work and note unsynced updates in the handoff summary. When access returns, check the existing records first, then sync missing updates. Report successful creation, upload, or closure only after MCP confirms it.

@@ -1,35 +1,33 @@
 ![Bakelor It’s a Plan](assets/bakelor-itsaplan.svg)
 
-# It’s a Plan görev takibi
+# It’s a Plan project tracking
 
-Codex, Gemini CLI, Google Antigravity ve Claude Code için bir skill. Geliştirme görevlerini çalışma klasörüne bağladığın It’s a Plan projesinde takip eder. Aynı iş için açılmış kaydı bulur, ilerlemeyi günceller ve doğrulama kanıtlarını kayda ekler.
+A skill for Codex, Gemini CLI, Google Antigravity, and Claude Code. Bind a workspace to a project in It’s a Plan, then find existing issues, update progress, and attach verification evidence.
 
-## Kurulum
+## Installation
 
-Node.js 18+ ve Python 3.9+ gerekir. Bu komut Codex, Gemini CLI, Antigravity ve Claude Code için ortak skill kopyasını kurar.
+Requires Node.js 18+ and Python 3.9+. This command installs the shared skill for all four clients.
 
 ```sh
 npx --yes --package=https://github.com/MesutARIDORU/itsaplan-tracking/releases/latest/download/itsaplan-tracking.tgz itsaplan-tracking --latest
 ```
 
-Komut her açılışta GitHub’daki son kararlı sürümü bulur. Ortak kurulum varsa son kararlı sürüme geçirir. `--clients codex claude` ile istemci seçebilir, `--help` ile seçenekleri görebilirsin.
+Each run installs the latest stable GitHub release and upgrades an existing shared installation. Use `--clients codex claude` to select clients or `--help` to see the options.
 
-[Python ile doğrudan kurulum](references/setup.md#python-ile-doğrudan-kurulum)
+[Direct Python installation](references/setup.md#install-directly-with-python)
 
-## Güncellemeler
+## Updates
 
-Skill, açıldığı gün GitHub’ı en fazla bir kez kontrol eder. Yeni bir sürüm bulursa **Şimdi güncelle** veya **Yarın tekrar sor** seçeneklerini gösterir. Aynı kullanıcıdaki dört istemci bu günlük hakkı paylaşır. Güncelleme onayladığın GitHub sürümünü uygular. [Eski bir kurulumdan geçiş ve zamanlanmış denetim](references/setup.md)
+When invoked, the skill checks GitHub at most once per local calendar day. If a new version is available, it offers **Update now** or **Ask again tomorrow** in the user's language. The four clients share the daily check under the same user account. Approval installs the exact revision shown in the offer. [Upgrade an existing installation or schedule checks](references/setup.md)
 
-## İlk kullanım
+## First use
 
-Takip etmek istediğin projeyi aç. Yeni bir sohbette **“Bu projeyi It’s a Plan ile takip et”** de. Projenin web bağlantısını aynı mesajda verirsen skill siteyi ve projeyi MCP üzerinden doğrular. Yalnızca site adresini verirsen ardından proje adını, kodunu veya bağlantısını sorar.
+Open the project you want to track. Start a new chat and say **“Track this project with It’s a Plan.”** Include the project's URL and the skill verifies the site and project through MCP. If you provide only the site, it asks for the project name, key, or URL.
 
-Skill’i çağırdığında Codex Desktop’ta ilk yanıtın üstünde 140 × 24 piksellik Bakelor It’s a Plan imzası görünür. İmza açık ve koyu temayı izler. Adı seçip kopyalayabilirsin. Satır içi imza gösteremeyen istemcilerde aynı yerde **Bakelor It’s a Plan** yazar.
+In Codex Desktop, the 140 × 24 pixel Bakelor It’s a Plan signature appears above the first response. It follows the light or dark theme and lets you select and copy the name. Clients without inline signature support show **Bakelor It’s a Plan** as text.
 
-Proje seçimi klasöre kaydedilir. Skill, işe başlamadan önce sohbette aktif görevin numarasını, başlığını ve durumunu gösterir. Teslim tarihi, ilişkili görev veya yüksek öncelik varsa bunları da görürsün. Sohbette aktif veya ilişkili bir görev numarasına tıklayarak doğrudan o görevi açabilirsin. Panoda `AI` etiketine göre filtreleyerek skill’in açtığı görevleri ve alt görevleri görebilirsin.
+The skill saves the project binding in the workspace. Before work begins, it shows the active issue's identifier, title, and status, plus its due date, related issues, or high priority when present. Click an issue identifier in chat to open it. On the board, filter by the `AI` label to find issues and subtasks created by the skill.
 
-Görev özetinden sonra **Bekleyen görevler**, **Devam edenler** veya **Önceliğe göre** seçeneğini aç. Sohbette çıkan listeden bir görev seç. Başlığını ve kapsamını gördükten sonra **Bunu yap** düğmesine basabilir veya “bunu yap” yazabilirsin. Skill bekleyen görevi başlatır, devam eden bir görevde ise aynı kayıt üzerinden çalışmayı sürdürür. **Listeye dön** ile başka bir görev seçebilirsin. Düğme desteği olmayan istemcilerde menüdeki numarayı veya görev kodunu yazabilirsin. [Sohbetten görev seçme](references/project-queries.md)
+After the issue summary, choose **Pending issues**, **In progress**, or **By priority**. Select an issue in the chat list to see its title and scope. Choose **Do this** or type the same instruction to start or resume it. **Back to list** lets you choose another issue. In clients without buttons, type the item number or issue identifier. [Browse issues in chat](references/project-queries.md)
 
-[İstemciye göre MCP kurulumu ve kimlik doğrulama](references/setup.md) · [Görev ve kanıt takibi](SKILL.md)
-
-[Başlangıç, görsel kanıt, ölçüm ve engel kaydı](references/delivery.md)
+[Client-specific MCP setup and authentication](references/setup.md) · [Skill instructions](SKILL.md) · [Evidence, measurements, and blockers](references/delivery.md)

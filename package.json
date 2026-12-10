@@ -1,6 +1,6 @@
 {
   "name": "itsaplan-tracking",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Install the It’s a Plan project-tracking skill for Codex, Gemini, Antigravity and Claude.",
   "license": "UNLICENSED",
   "bin": {
