@@ -1,0 +1,56 @@
+from argparse import Namespace
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import project
+
+
+class TrackingInstructionTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        home = patch.object(Path, "home", return_value=self.root / "home")
+        home.start()
+        self.addCleanup(home.stop)
+        self.args = Namespace(workspace=str(self.root), site="https://example.test",
+                              endpoint=None, separate_endpoint=False, id=3, ref="team.KEY",
+                              name="Example", team="team", key="KEY", project_url=None, replace=False)
+
+    def test_bind_all_clients_and_rebind_without_rewriting(self):
+        project.bind(self.args)
+        files = [self.root / name for name in ("AGENTS.md", "GEMINI.md", "CLAUDE.md")]
+        for file in files:
+            text = file.read_text(encoding="utf-8")
+            self.assertIn("Skip experiments", text)
+            self.assertIn("background sub-agent", text)
+            self.assertIn("without waiting", text)
+            self.assertIn("No automatic attachments", text)
+            self.assertNotIn(project.LEGACY_RULE, text)
+        before = {file: file.stat().st_mtime_ns for file in files}
+        project.bind(self.args)
+        self.assertEqual(before, {file: file.stat().st_mtime_ns for file in files})
+
+    def test_upgrade_only_original_rule_preserving_pause_and_line_endings(self):
+        file = self.root / "AGENTS.md"
+        for newline in ("\n", "\r\n"):
+            def contents(rule):
+                return newline.join(("Tracking paused.", project.BEGIN,
+                                     rule.replace("\n", newline), project.END, "Local notes")).encode()
+            file.write_bytes(contents(project.LEGACY_RULE))
+            self.assertEqual(project.instructions(file), contents(project.RULE))
+            custom = contents(project.LEGACY_RULE + "\nCustom exception")
+            file.write_bytes(custom)
+            self.assertEqual(project.instructions(file), custom)
+
+    def test_malformed_block_prevents_partial_workspace_changes(self):
+        file = self.root / "CLAUDE.md"
+        file.write_text(project.BEGIN, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            project.bind(self.args)
+        self.assertFalse((self.root / "AGENTS.md").exists())
+        self.assertFalse((self.root / ".itsaplan/project.json").exists())

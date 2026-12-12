@@ -1,4 +1,4 @@
 interface:
   display_name: "It’s a Plan Project Tracking"
-  short_description: "Connect your project, track issues, and attach evidence"
-  default_prompt: "Use $itsaplan-tracking to track development work for this project in It’s a Plan."
+  short_description: "Track confirmed work in the background"
+  default_prompt: "Use $itsaplan-tracking to track confirmed outcomes for this project in the background. Skip prototypes and routine edits."

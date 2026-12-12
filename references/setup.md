@@ -64,7 +64,11 @@ python3 scripts/project.py bind --workspace "WORKSPACE" \
 
 `--project-url` is optional when selecting by name or key. In a Git repository, the helper saves the binding at the repository root. Otherwise, it uses the selected folder. `.itsaplan/project.json` records the project identity. Your personal `.config/itsaplan-tracking/workspaces` directory stores the site, endpoint, and project ID you approved for that folder. The short instructions added to `AGENTS.md`, `GEMINI.md`, and `CLAUDE.md` enable tracking in future chats. Another client reads the same project file and can register its own MCP connection if needed. To switch projects, confirm the new selection with the user, then add `--replace` to `bind`.
 
+On the next explicit bind, the helper upgrades the previous generated tracking block in place. Custom instructions and tracking pauses are preserved. A skill update alone leaves workspace files untouched.
+
 ## Visual evidence
+
+Only prepare an upload when the user requests it for the issue or the agreed acceptance criteria require it.
 
 ```sh
 python3 scripts/evidence.py "SCREENSHOT" "verification.jpg"
