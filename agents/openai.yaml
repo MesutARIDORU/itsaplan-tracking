@@ -1,4 +1,4 @@
 interface:
   display_name: "It’s a Plan Project Tracking"
-  short_description: "Track confirmed work in the background"
-  default_prompt: "Use $itsaplan-tracking to track confirmed outcomes for this project in the background. Skip prototypes and routine edits."
+  short_description: "Queue confirmed work and sync hourly summaries"
+  default_prompt: "Use $itsaplan-tracking to save confirmed outcomes locally and sync hourly summaries in the background."

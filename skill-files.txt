@@ -17,3 +17,7 @@ scripts/project.py
 scripts/evidence.py
 scripts/chat_header.py
 scripts/update.py
+scripts/sync.py
+scripts/outbox.py
+scripts/board.py
+scripts/mcp_client.py

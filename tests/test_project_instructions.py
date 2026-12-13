@@ -27,7 +27,8 @@ class TrackingInstructionTests(unittest.TestCase):
         for file in files:
             text = file.read_text(encoding="utf-8")
             self.assertIn("Skip experiments", text)
-            self.assertIn("background sub-agent", text)
+            self.assertIn("hourly summaries", text)
+            self.assertNotIn("background sub-agent", text)
             self.assertIn("without waiting", text)
             self.assertIn("No automatic attachments", text)
             self.assertNotIn(project.LEGACY_RULE, text)
@@ -41,8 +42,9 @@ class TrackingInstructionTests(unittest.TestCase):
             def contents(rule):
                 return newline.join(("Tracking paused.", project.BEGIN,
                                      rule.replace("\n", newline), project.END, "Local notes")).encode()
-            file.write_bytes(contents(project.LEGACY_RULE))
-            self.assertEqual(project.instructions(file), contents(project.RULE))
+            for legacy in (project.LEGACY_RULE, project.DELEGATE_RULE):
+                file.write_bytes(contents(legacy))
+                self.assertEqual(project.instructions(file), contents(project.RULE))
             custom = contents(project.LEGACY_RULE + "\nCustom exception")
             file.write_bytes(custom)
             self.assertEqual(project.instructions(file), custom)

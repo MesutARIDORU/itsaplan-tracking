@@ -9,6 +9,8 @@ const help = `Bakelor It’s a Plan · Kurulum
 Kullanım
   itsaplan-tracking [install] [--clients İSTEMCİ ...] [--latest | --upgrade]
 
+  itsaplan-tracking sync {open,record,status,flush,pause,resume} --workspace PROJE
+
   --clients  codex, gemini, antigravity veya claude. Varsayılanı dört istemci.
   --latest   GitHub’daki son kararlı sürümü bulur ve kurar.
   --upgrade  Mevcut ortak skill kopyasını bu sürüme günceller.
@@ -31,8 +33,9 @@ function findPython() {
 }
 
 function main(args) {
-  if (args[0] === 'install') args = args.slice(1);
-  if (args.includes('--help') || args.includes('-h')) {
+  const sync = args[0] === 'sync';
+  if (sync || args[0] === 'install') args = args.slice(1);
+  if (!sync && (args.includes('--help') || args.includes('-h'))) {
     console.log(help);
     return 0;
   }
@@ -48,13 +51,13 @@ function main(args) {
   }
 
   const [command, ...flags] = python;
-  const installer = path.join(__dirname, '..', 'scripts', 'install.py');
-  const result = spawnSync(command, [...flags, '-X', 'utf8', '-B', installer, ...args], { stdio: 'inherit' });
+  const script = path.join(__dirname, '..', 'scripts', sync ? 'sync.py' : 'install.py');
+  const result = spawnSync(command, [...flags, '-X', 'utf8', '-B', script, ...args], { stdio: 'inherit' });
   if (result.error) {
-    console.error(`Skill kurulumu başlatılamadı. ${result.error.message}`);
+    console.error(`İşlem başlatılamadı. ${result.error.message}`);
     return 1;
   }
-  if (result.status === 0) {
+  if (!sync && result.status === 0) {
     console.log('İlk kullanım için projeni aç ve yeni bir sohbette “Bu projeyi It’s a Plan ile takip et” de.');
   }
   return result.status ?? 1;

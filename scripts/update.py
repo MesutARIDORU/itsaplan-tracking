@@ -73,6 +73,14 @@ def github_package(revision):
         return {file.filename[len(prefix):]: archive.read(file) for file in files}
 
 
+def older_package(canonical, package):
+    """An unpublished local upgrade can be ahead of the GitHub branch."""
+    def version(skill):
+        field = re.search(rb'^  version: "(\d+)\.(\d+)\.(\d+)"\r?$', skill.split(b"\n---", 1)[0], re.M)
+        return tuple(map(int, field.groups())) if field else (0, 0, 0)
+    return version(package["SKILL.md"]) < version((canonical / "SKILL.md").read_bytes())
+
+
 def check(canonical, state_path, state):
     today = date.today().isoformat()
     if state.get("checkedOn", "") >= today:
@@ -83,6 +91,10 @@ def check(canonical, state_path, state):
     revision = github_head()
     if state.get("installedRevision") != revision:
         package = github_package(revision)
+        if older_package(canonical, package):
+            state.pop("offeredRevision", None)
+            write_json(state_path, state)
+            return {"status": "up_to_date"}
         if snapshot(canonical, managed_paths(canonical, package)) != package:
             state["offeredRevision"] = revision
             write_json(state_path, state)
@@ -99,7 +111,10 @@ def respond(home, canonical, state_path, state, action, revision):
         raise ValueError("Bu GitHub sürümü için bekleyen güncelleme teklifi yok.")
     result = {"status": "deferred"}
     if action == "apply":
-        skipped = update_installation(canonical, github_package(revision), client_destinations(home, CLIENTS))
+        package = github_package(revision)
+        if older_package(canonical, package):
+            raise ValueError("Kurulu skill, önerilen sürümden daha yeni.")
+        skipped = update_installation(canonical, package, client_destinations(home, CLIENTS))
         state["installedRevision"] = revision
         result = {"status": "updated", "revision": revision, "skipped": skipped}
     state.pop("offeredRevision")

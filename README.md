@@ -2,7 +2,7 @@
 
 # It’s a Plan project tracking
 
-A skill for Codex, Gemini CLI, Google Antigravity, and Claude Code. Track confirmed work in the background while development continues.
+A skill for Codex, Gemini CLI, Google Antigravity, and Claude Code. Save confirmed work locally and send a short summary each hour while development continues.
 
 ## Installation
 
@@ -18,7 +18,7 @@ Each run installs the latest stable GitHub release and upgrades an existing shar
 
 ## Updates
 
-On explicit invocation or after eligible background work, the skill checks GitHub at most once per local calendar day. If a new version is available, it offers **Update now** or **Ask again tomorrow** in the user's language. The four clients share the daily check under the same user account. Approval installs the exact revision shown in the offer. [Upgrade an existing installation or schedule checks](references/setup.md)
+On explicit invocation or a scheduled update check, the skill checks GitHub at most once per local calendar day. If a new version is available, it offers **Update now** or **Ask again tomorrow** in the user's language. The four clients share the daily check under the same user account. Approval installs the exact revision shown in the offer. [Upgrade an existing installation or schedule checks](references/setup.md)
 
 ## First use
 
@@ -29,12 +29,14 @@ Open the project you want to track. Start a new chat and say **“Track this pro
 | Request | Result |
 | --- | --- |
 | “Show three designs” or “I like the second one” | Stays in chat. No tracker requests, issues or files. |
-| “Implement the second design” | A background agent finds or creates one issue while implementation starts. |
+| “Implement the second design” | One local draft. The worker reconciles it with the board when due. |
 | “Tighten the spacing” | Part of the same work, with no separate update. |
-| “The rollout is blocked pending approval” | The worker records one actionable blocker. |
-| Verified delivery | A short result with evidence. Files are uploaded only when requested or agreed. |
+| “The rollout is blocked pending approval” | An immediate background update with the blocker and next step. |
+| Verified delivery | An immediate summary with the verified result. Files are uploaded only when requested or agreed. |
 
-Automatic tracking requires a client that permits background sub-agents with MCP access. When unavailable, development continues with tracking unsynced. The main task never waits for the board. Click a confirmed issue identifier to open it. The `AI` label identifies issues and subtasks created by this skill.
+Routine changes merge into one draft per outcome. New changes keep the hourly deadline. A reopened project dispatches pending work on the first skill use. With nothing to send, the worker exits. [Worker access](references/setup.md#worker-access) and [queue commands](references/delivery.md#scheduling-and-recovery).
+
+Click a confirmed issue identifier to open it. The `AI` label identifies issues and subtasks created by this skill.
 
 ## Browse in chat
 

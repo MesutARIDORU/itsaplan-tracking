@@ -19,7 +19,7 @@ def convert(source, dest, edge, quality):
     if Image is not None:
         with Image.open(source) as picture:
             picture = ImageOps.exif_transpose(picture).convert("RGBA")
-            picture.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+            picture.thumbnail((edge, edge), getattr(Image, 'Resampling', Image).LANCZOS)
             canvas = Image.new("RGB", picture.size, "white")
             canvas.paste(picture, mask=picture.getchannel("A"))
             canvas.save(dest, format="JPEG", quality=quality, optimize=True)
@@ -39,6 +39,19 @@ def convert(source, dest, edge, quality):
         raise ValueError("JPEG dönüşümü için Pillow, ImageMagick veya macOS sips gerekli.")
 
 
+def prepare(source, edge):
+    with tempfile.TemporaryDirectory() as temporary:
+        jpg = Path(temporary) / "evidence.jpg"
+        for quality in (70, 65, 60):
+            convert(source, jpg, edge, quality)
+            data = jpg.read_bytes()
+            if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
+                raise ValueError("Geçerli bir JPEG üretilemedi.")
+            if len(data) <= 150 * 1024:
+                break
+        return data, quality
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source", type=Path)
@@ -48,17 +61,9 @@ def main():
     source, dest = args.source.resolve(strict=True), args.output.resolve()
     if dest == source or dest.suffix.lower() != ".jpg" or args.max_edge < 1:
         p.error("Kaynak korunmalı, çıktı ayrı bir .jpg olmalı ve boyut pozitif olmalı.")
-    with tempfile.TemporaryDirectory() as temporary:
-        jpg = Path(temporary) / "evidence.jpg"
-        for quality in (70, 65, 60):
-            convert(source, jpg, args.max_edge, quality)
-            data = jpg.read_bytes()
-            if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
-                raise ValueError("Geçerli bir JPEG üretilemedi.")
-            if len(data) <= 150 * 1024:
-                break
-        write_bytes(dest, data)
-        print(f"{dest.name} | image/jpeg | {len(data)} bayt | JPEG %{quality}")
+    data, quality = prepare(source, args.max_edge)
+    write_bytes(dest, data)
+    print(f"{dest.name} | image/jpeg | {len(data)} bayt | JPEG %{quality}")
 
 
 if __name__ == "__main__":

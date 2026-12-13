@@ -75,3 +75,11 @@ python3 scripts/evidence.py "SCREENSHOT" "verification.jpg"
 ```
 
 The helper uses Pillow, ImageMagick, or macOS sips. If none is available, use the client's JPEG export at 70% quality. Before uploading, check that the image shows the relevant work, that text is legible, and that it is safe to share.
+
+## Worker access
+
+The installed Python helpers include the SQLite queue and worker. They run under the current user. Nothing needs to be scheduled in the operating system. The first eligible skill use in a new project session triggers recovery. Clients that provide a workspace startup event can invoke the same `open` command once with a stable session ID. Respect workspace tracking pauses before doing so.
+
+By default the worker uses a matching, enabled user-level Codex CLI MCP connection. The CLI needs to support app-server tool calls. The worker opens a temporary MCP context and makes no model turn. Complete the normal client login when required. The worker never reads an OAuth cache. All four clients can share this transport.
+
+For installations without a compatible Codex CLI, supply `ITSAPLAN_MCP_URL` and `ITSAPLAN_MCP_TOKEN` through a trusted user-level secret provider in the launching client's environment. Use the verified MCP endpoint and a bearer accepted by that deployment. The URL must match exactly. The worker refuses redirects. Never put credentials in a project, chat or CLI argument. If neither transport is available, the queue waits locally. Once the connection is ready, use the [queue commands](delivery.md#scheduling-and-recovery) to retry.

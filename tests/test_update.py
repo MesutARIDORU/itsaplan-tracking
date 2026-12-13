@@ -106,6 +106,18 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(self.check(), "up_to_date")
         self.assertEqual(self.check(), "already_checked")
 
+    def test_unpublished_newer_installation_is_not_downgraded(self):
+        self.assertEqual(self.check(), "update_available")
+        header = b'---\nmetadata:\n  version: "1.2.0"\n---\n'
+        (self.canonical / "SKILL.md").write_bytes(header)
+        with self.assertRaises(ValueError):
+            self.respond("apply", self.revision)
+        self.day.return_value = date(2026, 12, 11)
+        self.assertEqual(self.check(), "up_to_date")
+        self.download.return_value = {**self.package, "SKILL.md": header.replace(b"1.2", b"1.10")}
+        self.day.return_value = date(2026, 12, 12)
+        self.assertEqual(self.check(), "update_available")
+
     def test_offline_attempt_is_counted_before_request(self):
         self.head.side_effect = TimeoutError()
         with self.assertRaises(TimeoutError):

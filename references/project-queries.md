@@ -24,8 +24,8 @@ Show at most ten issues per page. Use fewer if the client has a smaller option l
 
 1. When the user selects an issue, call `get_issue` with its numeric ID. Verify the returned `projectId` and `identifier` against the selection. Show a brief preview with the number, title, board status, and expected outcome. Include the issue identifier in the action prompt.
 2. **Do this** or its localized equivalent authorizes work on the issue in that prompt. **Back to list** reopens the same page. **Close menu** closes the picker. Returning or closing clears the selection. If there is no current issue and the user says “do this,” present the issue choices. If they give the identifier with the instruction, resolve that issue directly.
-3. Pass the confirmed selection, project identity and known state to the background worker described in [SKILL.md](../SKILL.md). Start useful work immediately from the verified scope. If a direct request gives only an identifier, first read enough of the issue to know what was requested. Only the worker handles status writes and delivery tracking.
-4. Reuse the current work and worker on repeated selections. A closed, archived, moved or inaccessible issue needs clarification before changing its state.
+3. Record the confirmed selection with the local queue described in [SKILL.md](../SKILL.md). Start useful work immediately from the verified scope. If a direct request gives only an identifier, first read enough of the issue to know what was requested. Only the worker handles status writes and delivery tracking.
+4. Reuse the same outcome key on repeated selections. A closed, archived, moved or inaccessible issue needs clarification before changing its state.
 
 ## Open a board view on request
 

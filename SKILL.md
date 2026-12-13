@@ -1,29 +1,34 @@
 ---
 name: itsaplan-tracking
-description: Connect a workspace to It’s a Plan, browse issues in chat, and track confirmed deliverables through a background agent. Skip experiments, mockups, and routine edits. Supports Codex, Gemini CLI, Google Antigravity, and Claude Code in the user's language.
+description: Connect a workspace to It’s a Plan, browse issues in chat, and save confirmed deliverables locally for hourly background sync. Skip experiments, prototypes and routine edits.
+metadata:
+  version: "1.2.0"
 ---
 
-# Project tracking with It’s a Plan
+# It’s a Plan
 
-Find the helpers in the `scripts/` directory next to this file. Pass the user's workspace path when a helper takes one. See the [setup guide](references/setup.md) for installation, client-specific MCP configuration, and sign-in. Use the user's language for chat messages, menus, and newly written issues and comments.
+Use the user's language for chat, menus, issues and summaries. Resolve helpers relative to this skill directory and pass the project root as `WORKSPACE`. See [setup](references/setup.md) only for installation, binding or sign-in.
 
-## Decide locally before any work for the tracker
+## Decide locally
 
-Respect a tracking pause until the user explicitly resumes it. A request to edit this skill does not resume a paused project. If tracking is paused mid-task, cancel outstanding tracking work and suppress all further handoffs. Read any older generated “for every development task” reminder as a request to apply this decision first.
+- Respect tracking pauses. Do not run tracking commands or contact the service for a paused workspace. Editing the skill does not resume tracking. If the user pauses tracking during active work, use `sync.py pause` once to stop future sends. Use `resume` only on explicit request. A suspended deliverable on an enabled board is a separate case.
+- Leave questions, investigations, comparisons, mockups, prototypes, aesthetic preferences, chat screenshots and small iterations in chat. No tracking calls, artifacts or signature. An explicit request to log a particular item covers just that item.
+- Track an approved implementation, concrete fix or selected **Do this** in a confirmed, enabled workspace. Fold refinements into that outcome. Treat earlier generated per-task or delegation reminders as requests to apply these rules. Never launch a tracking sub-agent.
+- Handle explicit connection, menu, inspection and update requests separately. Read through the selected MCP connection only when the user needs current board data. Selecting or previewing an issue alone makes no changes.
 
-- **Exploring** — Questions, diagnosis, experiments, draft UI, prototypes, option comparisons, screenshots for chat and design iterations stay in chat. A preference such as “option 2 looks good” alone is not a delivery decision. Stop here. No tracker agent, signature, GitHub check, MCP/HTTP calls, files, uploads or issue changes. Apply this even inside an open issue.
-- **Confirmed work** — A direct request to implement or fix a concrete outcome, explicit approval to ship a chosen design, or **Do this** on a selected issue qualifies. No extra confirmation is needed. Use the background workflow below only for an already bound, enabled project. Fold minor edits, implementation steps and repeated instructions into the same outcome. Skip incidental work that has no independent acceptance result. When uncertain, keep working locally and wait for a concrete decision before tracking.
-- **Direct tracker request** — When the user asks to connect, browse, inspect, update the skill or explicitly record something, perform just that operation. Route issue creation and writes through the same background worker, including explicit requests to log a prototype. Never make unrelated work depend on the response. A requested tracker result may require a response from the service. Keep unrelated development independent. Reading or selecting an issue never starts work on its own.
+## Automatic tracking
 
-## Background tracking during development
+Start work immediately. On first eligible use in a new project session, run `open` once to dispatch leftovers. If the client provides a stable startup ID, you can combine both commands by passing `--session ID` to `record`. Reuse it across the session. For a small verified fix use a single `done` record.
 
-1. Start the main work immediately. Delegate all automatic tracking, including project checks, search, creation, updates, uploads and daily checks, to **one asynchronous sub-agent** per bound project and chat. The main agent never makes those network calls or waits for tracking before starting, showing a preview, testing, delivering or replying. Never poll, join, sleep or wait for an issue ID. Keep the chat opening and menu below for explicit skill invocations only.
-2. In Codex use `spawn_agent` with `fork_turns="none"` and a dedicated task name. On later milestones use `followup_task` for the same agent, including after it goes idle. Elsewhere use the client's native background sub-agent. Send only the workspace path, absolute skill directory, language, approved outcome, optional issue ID and the latest material change or verified result. No transcript, credentials, screenshots or raw logs. For an explicitly authorized attachment, pass only the approved local file path. Use this instruction:
+```sh
+python3 -B scripts/sync.py open --workspace "WORKSPACE"
+python3 -B scripts/sync.py record --workspace "WORKSPACE" --key "STABLE-KEY" \
+  --title "APPROVED OUTCOME" --summary "CURRENT RESULT AND EVIDENCE" --state progress
+```
 
-   > You are the sole tracking worker. Read references/delivery.md in the supplied skill directory. Follow the workspace pause and permission rules. Use only the verified project MCP. Never spawn another agent, edit product files, implement the task or message the user. Merge duplicate events. Return one short result with confirmed issue link and state, or the unsynced reason. Stop after handling available work.
-
-3. Dispatch once on commitment and once on verified delivery. Include a real blocker, pause, resumption or accepted scope change only when it alters what the team needs to do. Batch related decisions into the next handoff. For a small finished fix send only the delivery handoff. If the host cannot continue after the turn, report only what actually completed.
-4. If background delegation is restricted, unavailable, or lacks MCP access, skip automatic sync. Never fall back to synchronous tracking, start a polling loop or create a queue file. Keep only the latest unsynced outcome in chat context. Mention a missed or unconfirmed sync once, briefly, when relevant. Reconcile on the next eligible handoff. Never claim a task was created, uploaded or closed without confirmation.
+- Keep one stable key and title per deliverable. Use `--issue TEAM-42` for a selected issue. Update the same key with a cumulative summary of one to three sentences, up to 600 characters. Include decisions, verified results, significant blockers or measured improvements. Skip routine logs and file lists. See [delivery](references/delivery.md) for evidence, subtasks and recovery.
+- Ordinary records merge locally until the hourly deadline. Use `blocked` for a real dependency, `suspended` for an agreed hold, and `done` only after verification. Those states dispatch asynchronously. Return to `progress` on resumption. Only `flush` on an explicit request to send now.
+- The helper schedules its own worker. No network calls, polling, sleeping, extra chat updates, separate tracking agents or GitHub checks on the automatic development path. Never wait for an issue ID. A local receipt confirms only queueing. Continue if unavailable. Mention a material tracking problem once when relevant. Never claim an unverified remote result.
 
 ## Chat opening
 
@@ -41,7 +46,7 @@ In other clients, use the inline signature when supported or the plain name **Ba
 
 ## Daily update check
 
-On explicit invocation or a scheduled check, run `python3 scripts/update.py check` from the installed copy. During automatic tracking only the worker may run this once after handling a confirmed issue. Skip it if the worker has no time left. The helper checks GitHub at most once per local calendar day. Codex, Gemini, Antigravity, Claude, and scheduled checks under the same user account share the same state file.
+On explicit invocation or a scheduled check, run `python3 scripts/update.py check` from the installed copy. The helper checks GitHub at most once per local calendar day. Codex, Gemini, Antigravity, Claude, and scheduled checks under the same user account share the same state file.
 
 - When the result is `status: update_available`, show the returned GitHub link and offer **Update now** and **Ask again tomorrow**, localized to the user's language. Use the client's native selection buttons when available. Keep the update offer separate from the issue menu. If another question is already open, deliver the offer as a short text message. Continue the current work while waiting for the update decision.
 - After the user explicitly approves that offer, run `python3 scripts/update.py apply FULL_REVISION` with its exact `revision`. For **Ask again tomorrow**, run `defer FULL_REVISION`. If the user leaves the offer unanswered, the next local day's check can show a new offer. Ask at most once on any given day. A scheduled check can present the offer and then wait for approval.
@@ -79,4 +84,4 @@ Show the clickable issue `identifier` with its `title`. If this is the opening m
 - On an explicit menu request or a standalone skill invocation, offer **Pending issues**, **In progress**, and **By priority**, localized to the user's language. Use native selection buttons, including `request_user_input_async` in Codex when available. Selection is optional. Keep one prompt open at a time. After the menu closes, wait for the user to reopen it.
 - When the user chooses or names a list, fetch its current issues through the official MCP connection. Offer the real issues on that page as **issue identifier · title** buttons. For an empty list, offer the other two lists and **Close menu**. In text-only clients, present numbered choices.
 - When the user chooses an issue, read it with `get_issue`, summarize the scope in chat, and offer **Do this**, **Back to list**, and **Close menu**. Listing and previewing are read-only. **Do this** starts the issue shown in the prompt. Follow a direct instruction when the user gives the issue identifier and tells you to work on it.
-- On **Do this**, start the selected work and dispatch the verified selection to the background worker. Open a board view when the user asks. [Issue selection, pagination, and start actions](references/project-queries.md)
+- On **Do this**, start the selected work and queue the verified issue identifier locally. Open a board view when the user asks. [Issue selection, pagination, and start actions](references/project-queries.md)
