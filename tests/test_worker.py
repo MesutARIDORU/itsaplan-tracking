@@ -46,7 +46,8 @@ class Handler(BaseHTTPRequestHandler):
                       "serverInfo": {"name": "demo", "version": "0.0.1"}}
         elif method == "tools/list":
             result = {"tools": [{"name": name, "description": "Stub", "inputSchema": {"type": "object"}}
-                                for name in ("get_project", "search_issues", "create_issue",
+                                for name in ("get_project", "search_issues", "create_issue", "list_cycles",
+                                             "create_cycle", "list_initiatives", "create_initiative",
                                              "list_attachments", "add_attachment")]}
         elif method == "tools/call":
             params = req["params"]
@@ -59,10 +60,16 @@ class Handler(BaseHTTPRequestHandler):
                                     "columns": [{"id": 2, "stateType": "started"},
                                                 {"id": 3, "stateType": "completed"}]},
                     "search_issues": [],
+                    "list_cycles": [],
+                    "list_initiatives": {"items": [], "total": 0, "page": 1, "pageSize": 100},
+                    "create_initiative": {**params["arguments"], "id": 56, "projectId": 1},
+                    "create_cycle": {**params["arguments"], "id": 76, "projectId": 1, "status": "upcoming"},
                     "list_attachments": [],
                     "add_attachment": {"id": len(self.server.calls),
                                        "filename": params["arguments"].get("filename")},
                     "create_issue": {"id": 22, "projectId": 1, "columnId": params["arguments"].get("columnId"),
+                                     "cycle": {"id": params["arguments"].get("cycleId")},
+                                     "initiative": {"id": params["arguments"].get("initiativeId")},
                                      "identifier": "T-5"}}[name]
             body = {"status": 200, "ok": True, "data": data}
             result = {"content": [{"type": "text", "text": json.dumps(body)}], "structuredContent": body}
@@ -111,7 +118,7 @@ class WorkerTest(unittest.TestCase):
     def sync(self, *args):
         return self.run_helper("sync.py", *args)
 
-    def wait_for_delivery(self, *extra):
+    def wait_for_delivery(self, *extra, before_issue=()):
         for _ in range(100):
             status = self.sync("status")
             if not status["pending"] or status["pending"][0]["error"]:
@@ -119,7 +126,20 @@ class WorkerTest(unittest.TestCase):
             time.sleep(0.1)
         self.assertEqual(status["pending"], [])
         self.assertEqual([c["name"] for c in self.server.calls],
-                         ["get_project", "search_issues", "create_issue", *extra])
+                         ["get_project", "search_issues", *before_issue, "create_issue", *extra])
+
+    def test_planning_is_delivered_by_the_detached_worker(self):
+        receipt = self.sync("record", "--key", "delivery", "--title", "Export", "--state", "done",
+                            "--summary", "Verified", "--phase", "Pilot", "--cycle", "First rollout",
+                            "--cycle-start", "2027-01-02", "--cycle-end", "2027-01-12")
+        self.assertEqual(receipt, {"status": "queued"})
+        self.assertTrue(self.server.entered.wait(5))
+        self.assertTrue(self.sync("status")["pending"])
+        self.server.release.set()
+        self.wait_for_delivery(before_issue=("list_initiatives", "list_cycles", "create_initiative",
+                                            "create_cycle"))
+        state = self.sync("status", "--key", "delivery")["outcome"]
+        self.assertEqual((state["initiativeId"], state["cycleId"], state["issue"]), (56, 76, "T-5"))
 
     def test_browser_pair_delivered_by_detached_worker(self):
         sys.path.insert(0, str(SCRIPTS))

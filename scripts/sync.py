@@ -34,7 +34,7 @@ def drain(q, connection=None):
     completed = 0
     try:
         with (connection or connect)(q.binding["endpoint"]) as call:
-            board = Board(q, call, batch=sum(not job["issue"] for job in jobs) > 1)
+            board = Board(q, call, batch=sum(not job["issue"] and job["state"] != "plan" for job in jobs) > 1)
             for job in jobs:
                 if not q.allowed():
                     return
@@ -103,7 +103,7 @@ def run(args):
     path = database_path(root, binding)
     if args.action == "_worker" and args.queue != path.parent.name:
         return {"status": "binding_changed"}
-    if not path.exists() and args.action not in ("record", "capture", "pause") and not getattr(args, "session", None):
+    if not path.exists() and args.action not in ("record", "plan", "capture", "pause") and not getattr(args, "session", None):
         return {"status": "empty", "pending": []}
     q = Outbox(root, binding)
     with closing(q.db):
@@ -119,10 +119,16 @@ def run(args):
             except CaptureError as exc:
                 return {"status": "capture_failed", "warning": str(exc)}
         receipt = {}
-        if args.action == "record":
-            from capture import record
+        if args.action in ("record", "plan"):
+            from planning import options
+            args.plan = options(args, binding["key"])
             if args.session:
                 q.control("open", args.session)
+        if args.action == "plan":
+            title = args.initiative or args.cycle
+            result = q.record(args.key, title, args.goal or title, "plan", plan=args.plan)
+        elif args.action == "record":
+            from capture import record
             result, warning = record(q, args)
             if warning:
                 receipt["warning"] = warning
@@ -139,13 +145,17 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="action", required=True,
-                                metavar="{open,capture,record,status,flush,pause,resume}")
-    for name in ("open", "capture", "record", "status", "flush", "pause", "resume", "_worker"):
+    names = ("open", "capture", "record", "plan", "status", "flush", "pause", "resume")
+    sub = parser.add_subparsers(dest="action", required=True, metavar="{" + ",".join(names) + "}")
+    for name in (*names, "_worker"):
         c = sub.add_parser(name)
         c.add_argument("--workspace", default=".")
-        if name in ("open", "record"):
+        if name in ("open", "record", "plan"):
             c.add_argument("--session", help="Stable client session ID for repeated startup events")
+        if name in ("record", "plan"):
+            from planning import arguments
+            arguments(c, standalone=name == "plan")
+            c.add_argument("--key", required=True)
         if name == "status":
             c.add_argument("--key", help="Show the latest pending or delivered outcome")
         if name == "capture":
@@ -160,7 +170,7 @@ def main():
             c.add_argument("--new-screen", action="store_true", help="Only capture the new view on completion")
             c.add_argument("--proposal", type=Path, help="Approved design for this change")
         if name == "record":
-            for field in ("key", "title", "summary"):
+            for field in ("title", "summary"):
                 c.add_argument("--" + field, required=True)
             c.add_argument("--state", choices=["progress", *sorted(URGENT)], default="progress")
             c.add_argument("--issue")

@@ -119,5 +119,6 @@ def record(q, args):
             if original and original[0] == image_data(after)[1]:
                 after, warning = None, "unchanged_view"
         status = q.record(args.key, args.title, args.summary, args.state, args.issue, args.parent,
-                          args.before, after, args.proposal, staged["id"] if staged and after else None)
+                          args.before, after, args.proposal, staged["id"] if staged and after else None,
+                          plan=getattr(args, "plan", None))
         return status, warning

@@ -32,6 +32,8 @@ class TrackingInstructionTests(unittest.TestCase):
             self.assertIn("without waiting", text)
             self.assertNotIn("No automatic attachments", text)
             self.assertIn("before the first edit and again after verification", text)
+            self.assertIn("initiatives for approved phases", text)
+            self.assertIn("cycles for confirmed work periods", text)
             self.assertNotIn(project.LEGACY_RULE, text)
         before = {file: file.stat().st_mtime_ns for file in files}
         project.bind(self.args)
@@ -43,7 +45,7 @@ class TrackingInstructionTests(unittest.TestCase):
             def contents(rule):
                 return newline.join(("Tracking paused.", project.BEGIN,
                                      rule.replace("\n", newline), project.END, "Local notes")).encode()
-            for legacy in (project.LEGACY_RULE, project.DELEGATE_RULE, project.HOURLY_RULE):
+            for legacy in (project.LEGACY_RULE, project.DELEGATE_RULE, project.HOURLY_RULE, project.CAPTURE_RULE):
                 file.write_bytes(contents(legacy))
                 self.assertEqual(project.instructions(file), contents(project.RULE))
             custom = contents(project.LEGACY_RULE + "\nCustom exception")

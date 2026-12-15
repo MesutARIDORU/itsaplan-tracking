@@ -62,7 +62,7 @@ class Codex:
         self.seq = 0
         threading.Thread(target=self._read, daemon=True).start()
         try:
-            self.rpc("initialize", {"clientInfo": {"name": "itsaplan_sync", "version": "1.3.0"},
+            self.rpc("initialize", {"clientInfo": {"name": "itsaplan_sync", "version": "1.4.0"},
                                     "capabilities": {"experimentalApi": True}})
             self.send({"method": "initialized"})
             # The app server scopes MCP tools to a thread. No turn/start or agent invocation.
@@ -126,7 +126,7 @@ class Http:
                         "Authorization": "Bearer " + os.environ["ITSAPLAN_MCP_TOKEN"]}
         self.seq = 0
         info = self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                       "clientInfo": {"name": "itsaplan-sync", "version": "1.3.0"}})
+                                       "clientInfo": {"name": "itsaplan-sync", "version": "1.4.0"}})
         self.headers["MCP-Protocol-Version"] = info["protocolVersion"]
         self.rpc("notifications/initialized", {}, notify=True)
 

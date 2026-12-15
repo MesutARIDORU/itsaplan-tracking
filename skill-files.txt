@@ -10,6 +10,7 @@ assets/bakelor-itsaplan-dark@2x.png
 references/setup.md
 references/project-queries.md
 references/delivery.md
+references/planning.md
 scripts/install.py
 scripts/common.py
 scripts/connect.py
@@ -22,4 +23,5 @@ scripts/update.py
 scripts/sync.py
 scripts/outbox.py
 scripts/board.py
+scripts/planning.py
 scripts/mcp_client.py

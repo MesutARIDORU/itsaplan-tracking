@@ -13,7 +13,7 @@ python3 -B scripts/sync.py record --workspace "WORKSPACE" --key "report-export" 
 - Use the issue identifier as the stable key when one is known from the start. Otherwise use a short stable outcome name. Keep that key across edits. Reuse the same approved title. Omit `--issue` to match a unique exact title or create a new issue. Use `--parent TEAM-42` on a separate key only for an independently approved subtask.
 - Each summary replaces the pending draft. Keep any still-relevant decision and its reason, material problem and resolution, verified result or measured before/after change with units. Include the impact and next step for a blocker or suspension. Do not include chat history, @mentions, secrets, personal data, logs, paths, repeated requests or intermediate work. Use `insanlik-oldu-mu` for Turkish technical writing if installed, without its signature.
 - Capture automatically for confirmed UI implementations only. Keep unrelated chat screenshots, experiments and backend-only changes out of the image queue.
-- The worker validates the saved site, endpoint and project before writes. It reuses real column IDs and adds the project’s `AI` label only to issues or subtasks it creates. A new issue can go straight to the verified final state. Existing descriptions and labels stay intact. Use the normal explicit board workflow for requested scheduling. Never choose a cycle automatically.
+- The worker validates the saved site, endpoint and project before writes. It reuses real column IDs and adds the project’s `AI` label only to issues or subtasks it creates. A new issue can go straight to the verified final state. Existing descriptions and labels stay intact. Apply [automatic planning](planning.md) to approved objectives and confirmed schedules.
 
 ## Automatic UI evidence
 
@@ -51,6 +51,7 @@ Run `python3 -B scripts/sync.py COMMAND --workspace "WORKSPACE"`. The npm entry 
 | `open` | First use of an enabled project session. Dispatch leftovers, then start a fresh hourly window. Use the same `--session ID` for repeated notifications from one startup. |
 | `capture` | Stage a UI baseline locally. Use `status --key KEY` to check staged images without exposing the URL or image data. |
 | `record` | Save the latest outcome. Ordinary edits keep the original deadline. A real blocker, suspension or verified completion schedules immediate delivery. With `--session ID` it also handles startup once per session. |
+| `plan` | Save an approved initiative or cycle without creating an issue. It shares the normal hourly and startup delivery rules. |
 | `status` | Read pending keys, issue identifiers, states, image counts, next attempt times in Unix seconds and error codes locally. Add `--key KEY` to check a specific delivery, including its confirmed issue identifier. |
 | `flush` | Request an immediate asynchronous attempt. |
 | `pause` / `resume` | Stop future sends while retaining local drafts, or re-enable and send them with the user’s approval. |

@@ -1,12 +1,14 @@
 """Reconcile a due snapshot with the verified project, preserving human edits."""
 
 import base64
+import json
 from pathlib import Path
 import tempfile
 
 from evidence import prepare
 from mcp_client import SyncError
 from outbox import digest
+from planning import Planner, value
 
 
 ISSUE_LIMIT = 500  # Maximum supported by both list_issues and search_issues.
@@ -28,6 +30,7 @@ class Board:
                 p.get("archivedAt") or p.get("mcpEnabled") is False):
             raise SyncError("project_mismatch")
         self.columns = {c["id"]: c["stateType"] for c in self.data["columns"]}
+        self.planner = Planner(self)
         # A Board lives for one drain only. Never reuse titles across projects or batches.
         self.titles = None
         self.columns_truncated = False
@@ -134,19 +137,22 @@ class Board:
         self.save(job, intent=None)
         return label["id"]
 
-    def create(self, job, parent):
+    def create(self, job, parent, planning, checklist):
         fields = dict(projectKey=self.ref, title=job["title"], description=job["summary"],
-                      columnId=self.column(job["state"]), view="full")
+                      columnId=self.column("progress" if checklist else job["state"]), view="full")
         if parent:
             fields["parentId"] = parent["id"]
         default = next((t for t in self.data.get("issueTypes", []) if t.get("isDefault")), None)
         if default:
             fields["typeId"] = default["id"]
+        fields.update(planning)
         fields["labelIds"] = [self.label(job)]
         issue = self.verify(self.write(job, "create", "create_issue", **fields))
         if self.titles is not None:
             self.titles.setdefault(job["title"].casefold(), set()).add(issue["id"])
         self.save(job, issue=issue["identifier"], intent=None, note=fingerprint(job["summary"]))
+        if any(value(issue, k) != v for k, v in planning.items()):
+            raise SyncError("check_assignment")
         return issue
 
     def note(self, job, issue):
@@ -194,13 +200,17 @@ class Board:
                 self.save(job, intent=None)
 
     def deliver(self, job):
+        plan = json.loads(job.get("plan") or "{}")
+        if job["state"] == "plan":
+            if not plan:
+                raise SyncError("missing_plan")
+            self.q.acknowledge(job, self.planner.resolve(job, plan))
+            return
         issue = self.find(job)
         parent = self.by_number(job["parent"]) if job["parent"] else None
         if parent and self.columns[parent["columnId"]] in ("completed", "canceled"):
             raise SyncError("parent_closed")
-        if issue is None:
-            issue = self.create(job, parent)
-        else:
+        if issue is not None:
             if ((parent and issue.get("parentId") != parent["id"]) or
                     (not job["issue"] and not parent and issue.get("parentId"))):
                 raise SyncError("select_issue")
@@ -212,10 +222,26 @@ class Board:
                 self.save(job, intent=None)
             if not job["issue"]:
                 self.save(job, issue=issue["identifier"])
-        if job["state"] == "done" and any(
+        if issue and job["state"] == "done" and any(
                 not sub.get("archived") and self.columns.get(sub["columnId"]) not in ("completed", "canceled")
                 for sub in issue.get("subtasks", [])):
             raise SyncError("open_subtasks")
+        if plan:
+            self.planner.require("work_items", "edit" if issue else "create")
+            self.column("progress" if not issue and plan.get("checklist") else job["state"])
+        links = self.planner.dependencies(plan, issue)
+        fields = self.planner.resolve(job, plan, issue)
+        if issue is None:
+            issue = self.create(job, parent, fields, plan.get("checklist"))
+        elif fields:
+            issue = self.planner.assign(job, issue, fields)
+        for kind, target in links:
+            self.planner.link(job, issue, kind, target)
+        if "checklist" in plan:
+            self.planner.checklist(job, issue, plan["checklist"])
+        if job["state"] == "done" and self.data["project"].get("requireClosedChecklists") and any(
+                not item["done"] for group in issue.get("checklists", []) for item in group["items"]):
+            raise SyncError("open_checklist")
         self.note(job, issue)
         self.images(job, issue)
         # Preserve project-specific columns such as review or blocked within started.
@@ -227,4 +253,5 @@ class Board:
             if changed["id"] != issue["id"] or changed["columnId"] != dest:
                 raise SyncError("check_move")
             self.save(job, intent=None)
-        self.q.acknowledge(job)
+        placement = {key: value(issue, key) for key in ("cycleId", "initiativeId") if value(issue, key)}
+        self.q.acknowledge(job, placement)

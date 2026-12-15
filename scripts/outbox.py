@@ -102,6 +102,13 @@ class Outbox:
                 PRAGMA user_version=2;
                 COMMIT;
             """)
+        if version < 3:
+            with self.transaction():
+                columns = {row["name"] for row in self.db.execute("PRAGMA table_info(jobs)")}
+                for name in ("plan", "plan_hash", "placement"):
+                    if name not in columns:
+                        self.db.execute("ALTER TABLE jobs ADD COLUMN " + name + " TEXT")
+                self.db.execute("PRAGMA user_version=3")
 
     @contextmanager
     def transaction(self):
@@ -156,12 +163,14 @@ class Outbox:
         return "staged"
 
     def record(self, key, title, summary, state="progress", issue=None, parent=None,
-               before=None, after=None, proposal=None, capture_id=None):
+               before=None, after=None, proposal=None, capture_id=None, *, plan=None):
         key = compact(key, 128)
         title = compact(title, 160)
         summary = compact(summary, 600)
-        if state not in URGENT | {"progress"}:
+        if state not in URGENT | {"progress", "plan"}:
             raise ValueError("Unknown milestone")
+        if state == "plan" and (not plan or issue or parent or before or proposal or after):
+            raise ValueError("Use a separate key for a standalone plan")
         for code in (issue, parent):
             if code and not re.fullmatch(re.escape(self.binding["key"]) + r"-[1-9]\d*", code):
                 raise ValueError("Use an issue identifier from the bound project")
@@ -186,6 +195,8 @@ class Outbox:
                 self.db.execute("DELETE FROM captures WHERE key=?", (key,))
             old = self.one("SELECT * FROM jobs WHERE key=?", key)
             if old:
+                if (state == "plan") != (old["state"] == "plan"):
+                    raise ValueError("Plans and issue outcomes must use different keys")
                 if (issue and old["issue"] and old["issue"] != issue) or (parent and old["parent"] != parent):
                     raise ValueError("An outcome cannot change its issue or parent")
                 issue = issue or old["issue"]
@@ -199,7 +210,18 @@ class Outbox:
                                  issue, key)
                 if other:
                     raise ValueError("Reuse the existing pending outcome key")
-            changed = False
+            # Ordinary follow-ups carry pending planning decisions through the hourly merge.
+            if plan and old and old["plan"]:
+                from planning import merge
+                plan = merge(json.loads(old["plan"]), plan)
+            draft = json.dumps(plan, sort_keys=True, ensure_ascii=False) if plan else (old and old["plan"])
+            plan_hash = digest(draft.encode()) if draft else (old and old["plan_hash"])
+            changed = bool(draft and (not old or plan_hash != old["plan_hash"]))
+            if old and old["intent"] and changed:
+                raise ValueError("Reconcile the outstanding write before changing the plan")
+            if old and not old["plan"] and not changed:
+                draft = None
+            replan = bool(changed and old and old["error"])
             for slot, (fingerprint, data) in images.items():
                 if self.one("SELECT 1 FROM sent WHERE issue=? AND hash=?", issue, fingerprint):
                     continue
@@ -219,16 +241,20 @@ class Outbox:
                 self.db.execute("UPDATE settings SET deadline=?", (deadline,))
             transition = not old or state != old["state"] or issue != old["issue"]
             due = now if state in URGENT and (transition or changed) else deadline
-            if old and old["summary"] and not transition:
+            if replan:
+                due = now
+                self.db.execute("UPDATE jobs SET failures=0, error=NULL WHERE key=?", (key,))
+            elif old and old["summary"] and not transition:
                 # Keep the earliest batch, a startup flush, or a retry already in progress.
                 due = old["due"]
             elif old and transition:
                 self.db.execute("UPDATE jobs SET failures=0, error=NULL WHERE key=?", (key,))
-            self.db.execute("""INSERT INTO jobs(key,title,summary,state,issue,parent,due,revision)
-                VALUES(?,?,?,?,?,?,?,1) ON CONFLICT(key) DO UPDATE SET
+            self.db.execute("""INSERT INTO jobs(key,title,summary,state,issue,parent,due,plan,plan_hash,revision)
+                VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(key) DO UPDATE SET
                 title=excluded.title, summary=excluded.summary, state=excluded.state,
-                issue=excluded.issue, due=excluded.due, revision=revision+1""",
-                            (key, title, summary, state, issue, parent, due))
+                issue=excluded.issue, due=excluded.due, plan=excluded.plan,
+                plan_hash=excluded.plan_hash, revision=revision+1""",
+                            (key, title, summary, state, issue, parent, due, draft, plan_hash))
             return "queued"
 
     def next_due(self):
@@ -244,12 +270,14 @@ class Outbox:
         columns = ", ".join(field + "=?" for field in fields)
         self.db.execute("UPDATE jobs SET " + columns + " WHERE key=?", (*fields.values(), key))
 
-    def acknowledge(self, job):
+    def acknowledge(self, job, placement=None):
         with self.transaction():
             # Keep a newer edit that arrived while the worker was online.
             self.db.execute("""UPDATE jobs SET summary=NULL, due=NULL, error=NULL, failures=0,
-                               title=NULL, delivered=? WHERE key=? AND revision=?""",
-                            (digest(job["summary"].encode()), job["key"], job["revision"]))
+                               title=NULL, plan=NULL, placement=?,
+                               delivered=? WHERE key=? AND revision=?""",
+                            (json.dumps(placement) if placement else None,
+                             digest(job["summary"].encode()), job["key"], job["revision"]))
             now = time.time()
             self.db.execute("UPDATE settings SET deadline=? WHERE deadline IS NULL OR deadline<=?",
                             (now + HOUR, now))
@@ -266,9 +294,12 @@ class Outbox:
             SELECT key, original IS NOT NULL AS before, proposal IS NOT NULL AS proposal,
                    target IS NOT NULL AS auto_after FROM captures WHERE ? IS NULL OR key=?""", (key, key))]
         if key:
-            row = self.one("""SELECT key, issue, state, error, due, summary IS NOT NULL AS pending
+            row = self.one("""SELECT key, issue, state, error, due, summary IS NOT NULL AS pending, placement
                               FROM jobs WHERE key=?""", key)
-            return {"paused": self.paused(), "outcome": dict(row) if row else None, "captures": captures}
+            outcome = dict(row) if row else None
+            if outcome:
+                outcome.update(json.loads(outcome.pop("placement") or "{}"))
+            return {"paused": self.paused(), "outcome": outcome, "captures": captures}
         pending = [dict(row) for row in self.db.execute("""SELECT key,issue,state,due,error,
                    (SELECT count(*) FROM images WHERE key=j.key) AS images
                    FROM jobs j WHERE summary IS NOT NULL""")]

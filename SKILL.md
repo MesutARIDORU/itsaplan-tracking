@@ -1,8 +1,8 @@
 ---
 name: itsaplan-tracking
-description: Track confirmed work in It’s a Plan. Automatically capture before and after screenshots of approved UI changes, upload them in the background, and sync hourly summaries. Skip experiments and prototypes.
+description: Track confirmed work in It’s a Plan. Organize phases, milestones and sprints into initiatives, cycles and linked issues. Capture UI changes before and after, upload evidence in the background and sync hourly summaries. Skip speculative work.
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # It’s a Plan
@@ -29,6 +29,21 @@ python3 -B scripts/sync.py record --workspace "WORKSPACE" --key "STABLE-KEY" \
 - Keep one stable key and title per deliverable. Use `--issue TEAM-42` for a selected issue. Update the same key with a cumulative summary of one to three sentences, up to 600 characters. Include decisions, verified results, significant blockers or measured improvements. Skip routine logs and file lists. See [delivery](references/delivery.md) for evidence, subtasks and recovery.
 - Ordinary records merge locally until the hourly deadline. Use `blocked` for a real dependency, `suspended` for an agreed hold, and `done` only after verification. Those states dispatch asynchronously. Return to `progress` on resumption. Only `flush` on an explicit request to send now.
 - The helper schedules its own worker. Avoid foreground board calls, polling, extra chat updates, separate tracking agents and GitHub checks on the automatic development path. Never wait for an issue ID. A local receipt confirms only queueing. Continue if unavailable. Mention a material tracking problem once when relevant. Never claim an unverified remote result.
+
+## Plan confirmed work automatically
+
+Apply this to every enabled project. Infer scope from the approved request, surrounding decisions and the bound project's own rules. Interpret the user's language and intent. A keyword in a UI label or a discussion of options does not authorize new planning records. Choose the smallest useful structure and put the corresponding flags on the local command yourself.
+
+| Decision | What to queue |
+| --- | --- |
+| A focused fix or deliverable | One `record`. Add `--issue-type` when the project's matching type is known. A single deadline is `--due-date`. |
+| An agreed phase, release, rollout or milestone grouping multiple outcomes | Add `--phase`, `--milestone` or `--initiative` with one stable objective title. Reuse that title across its issues. Include the agreed `--goal` and `--target-date` when known. |
+| A named sprint or confirmed time box | Add `--cycle`. Supply `--cycle-start` and `--cycle-end` when creating a period. Respect scheduling restrictions. Never pick a sprint from today's date alone or invent dates for a phase. |
+| A deliverable in a phase and a sprint | Include both scopes on the same `record`. A single initiative can span multiple cycles. |
+| An approved objective or period with no specific issue yet | Use `sync.py plan` once with a distinct key. This creates or reuses the planning records without a placeholder issue. |
+| Acceptance conditions, dependent work or a real blocker | Use native checklists, subtasks and directional links where they add actionable information. Mark only verified criteria as passed. |
+
+The background worker checks project identity, capabilities, existing names and dates before creating or linking records. Keep existing human assignments. Review a conflict once using the selected site's tools. Leave planning undecided when the evidence is unclear and continue product work. Never auto-finish a whole phase or cycle from a single issue. Use [planning rules, examples and reports](references/planning.md) for field selection, recovery, progress or forecasts.
 
 ## Automatic UI screenshots
 
@@ -93,6 +108,7 @@ Show the clickable issue `identifier` with its `title`. If this is the opening m
 
 - Link every issue identifier shown in chat directly to the issue. The usual format is `{site}/{teamRef}/issue/{identifier}`. Trim the site's trailing slash and preserve any deployment subpath. Use the current `teamRef` returned by MCP for the issue's project. Encode the team and issue identifier as separate path segments. Build this URL if the MCP result omits it. It uses the user's existing session and project permissions.
 - Match `columnId` against `get_project.columns` for the column name. Preserve the calendar date of `dueDate` when formatting it. Show high or urgent priority when present.
+- When relevant, show the issue's actual `initiative.title` and `cycle.name`, open checklist items and verified blockers. For a phase or sprint review use native reports from the confirmed project.
 - Use `parent` and `subtasks` for the issue hierarchy and `links` for other relationships. For `blocks` links, `inward` means the other issue is blocking this one. `outward` means this issue is blocking the other one. Show open blockers and the parent first. When there are several links, include the number of remaining links. Exclude closed or archived dependencies from the active blocker summary.
 - If MCP is unavailable, state under the heading which issue details could not be verified. Once access returns, read the current issue and show the verified summary.
 

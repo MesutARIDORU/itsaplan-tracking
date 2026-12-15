@@ -1,4 +1,4 @@
 interface:
   display_name: "It’s a Plan Project Tracking"
-  short_description: "Sync outcomes and automatic UI screenshots"
-  default_prompt: "Use $itsaplan-tracking to capture approved UI changes before and after implementation and sync verified results in the background."
+  short_description: "Plan phases and sprints, track work and UI evidence"
+  default_prompt: "Use $itsaplan-tracking to organize confirmed goals, cycles and issues for this project, capture UI changes before and after implementation, and sync results in the background."

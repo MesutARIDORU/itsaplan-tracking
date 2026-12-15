@@ -4,6 +4,12 @@
 
 A skill for Codex, Gemini CLI, Google Antigravity, and Claude Code. Save confirmed work locally and send a short summary each hour while development continues.
 
+## Planning across projects
+
+The assistant recognizes approved phases, milestones and time boxes in the conversation. It selects the appropriate structure for each connected project. The background worker reuses matching initiatives and cycles or creates missing ones. An issue can belong to both. Single-task deadlines stay on the issue.
+
+The skill also supports dependencies, project-specific issue types, priorities and acceptance checklists. The worker checks names, dates and project access before writing. A conflict stays local for review. [Planning examples and native reports](references/planning.md)
+
 ## Installation
 
 Requires Node.js 18+ and Python 3.9+. This command installs the shared skill for all four clients.

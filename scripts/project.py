@@ -28,12 +28,21 @@ For confirmed deliverables use itsaplan-tracking. On first use in a new session 
 Save only agreed decisions, real blockers and verified results to its local queue. No automatic attachments.
 Continue without waiting. The skill sends hourly summaries in the background. Never delegate tracking to an agent."""
 
-RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
+CAPTURE_RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
 For confirmed deliverables use itsaplan-tracking. On first use in a new session run its local open command once.
 For approved UI changes automatically capture the affected view before the first edit and again after verification.
 Use the skill's capture command and the same key for done. Include an approved design if available. Exclude sensitive data.
 Save only agreed decisions, real blockers and verified results. Continue without waiting. The worker uploads UI screenshots
 on completion and sends hourly summaries in the background. Never delegate tracking to an agent."""
+
+RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
+For confirmed deliverables use itsaplan-tracking. On first use in a new session run its local open command once.
+Apply the skill's planning rules to the bound project. Reuse or create initiatives for approved phases and milestones,
+and cycles for confirmed work periods. Respect project scheduling rules. Keep ordinary fixes as issues.
+For approved UI changes automatically capture the affected view before the first edit and again after verification.
+Use the skill's capture command and the same key for done. Include an approved design if available. Exclude sensitive data.
+Save only agreed plans, decisions, real blockers and verified results. Continue without waiting. The worker uploads UI
+screenshots on completion and sends hourly summaries in the background. Never delegate tracking to an agent."""
 
 
 def receipt(root):
@@ -77,7 +86,7 @@ def instructions(path):
             raise ValueError(f"{path.name} içinde eksik veya yinelenen It’s a Plan bloğu var.")
         # Preserve pauses, hand-edited instructions and the original line endings.
         new = newline.join((BEGIN, RULE.replace("\n", newline), END))
-        for previous in (LEGACY_RULE, DELEGATE_RULE, HOURLY_RULE):
+        for previous in (LEGACY_RULE, DELEGATE_RULE, HOURLY_RULE, CAPTURE_RULE):
             old = newline.join((BEGIN, previous.replace("\n", newline), END))
             text = text.replace(old, new, 1)
         return text.encode("utf-8")
