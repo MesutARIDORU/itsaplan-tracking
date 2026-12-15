@@ -9,7 +9,8 @@ const help = `Bakelor It’s a Plan · Kurulum
 Kullanım
   itsaplan-tracking [install] [--clients İSTEMCİ ...] [--latest | --upgrade]
 
-  itsaplan-tracking sync {open,record,status,flush,pause,resume} --workspace PROJE
+  itsaplan-tracking sync {open,capture,record,status,flush,pause,resume} --workspace PROJE
+  itsaplan-tracking sync capture --key İŞ --url YEREL_ADRES --selector SEÇİCİ
 
   --clients  codex, gemini, antigravity veya claude. Varsayılanı dört istemci.
   --latest   GitHub’daki son kararlı sürümü bulur ve kurar.

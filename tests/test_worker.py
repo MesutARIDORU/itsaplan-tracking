@@ -1,6 +1,8 @@
 """End-to-end checks with a temporary home and an isolated, loopback MCP stub."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import base64
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -20,6 +22,12 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path == "/panel":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(self.server.html)
+            return
         self.send_error(405)
 
     def do_DELETE(self):
@@ -38,7 +46,8 @@ class Handler(BaseHTTPRequestHandler):
                       "serverInfo": {"name": "demo", "version": "0.0.1"}}
         elif method == "tools/list":
             result = {"tools": [{"name": name, "description": "Stub", "inputSchema": {"type": "object"}}
-                                for name in ("get_project", "search_issues", "create_issue")]}
+                                for name in ("get_project", "search_issues", "create_issue",
+                                             "list_attachments", "add_attachment")]}
         elif method == "tools/call":
             params = req["params"]
             self.server.calls.append(params)
@@ -50,6 +59,9 @@ class Handler(BaseHTTPRequestHandler):
                                     "columns": [{"id": 2, "stateType": "started"},
                                                 {"id": 3, "stateType": "completed"}]},
                     "search_issues": [],
+                    "list_attachments": [],
+                    "add_attachment": {"id": len(self.server.calls),
+                                       "filename": params["arguments"].get("filename")},
                     "create_issue": {"id": 22, "projectId": 1, "columnId": params["arguments"].get("columnId"),
                                      "identifier": "T-5"}}[name]
             body = {"status": 200, "ok": True, "data": data}
@@ -92,21 +104,64 @@ class WorkerTest(unittest.TestCase):
 
     def run_helper(self, helper, *args):
         result = subprocess.run([sys.executable, "-B", str(SCRIPTS / helper), *args, "--workspace", str(self.root)],
-                                env=self.env, cwd=self.root, text=True, capture_output=True, timeout=8)
+                                env=self.env, cwd=self.root, text=True, capture_output=True, timeout=14)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
     def sync(self, *args):
         return self.run_helper("sync.py", *args)
 
-    def wait_for_delivery(self):
+    def wait_for_delivery(self, *extra):
         for _ in range(100):
             status = self.sync("status")
             if not status["pending"] or status["pending"][0]["error"]:
                 break
             time.sleep(0.1)
-        self.assertEqual(status["pending"], [], str(self.server.calls))
-        self.assertEqual([c["name"] for c in self.server.calls], ["get_project", "search_issues", "create_issue"])
+        self.assertEqual(status["pending"], [])
+        self.assertEqual([c["name"] for c in self.server.calls],
+                         ["get_project", "search_issues", "create_issue", *extra])
+
+    def test_browser_pair_delivered_by_detached_worker(self):
+        sys.path.insert(0, str(SCRIPTS))
+        self.addCleanup(sys.path.pop, 0)
+        from capture import browser_path, CaptureError
+        try:
+            from PIL import Image
+            self.env["CHROME_BIN"] = browser_path()
+        except (ImportError, CaptureError):
+            self.skipTest("Requires Pillow and a local Chromium browser")
+        if not shutil.which("node"):
+            self.skipTest("Requires Node.js")
+        self.server.html = (b'<style>#panel{width:50vw;height:100px;background:#a00}</style>'
+                            b'<div id="panel">Original</div><p>Outside the captured area</p>')
+        url = f"http://127.0.0.1:{self.server.server_port}/panel"
+        draft = ["capture", "--key", "panel", "--url", url, "--selector", "#panel", "--width", "800"]
+        self.assertEqual(self.sync(*draft)["status"], "staged")
+        self.assertFalse(self.server.calls)
+        self.server.html = self.server.html.replace(b"#a00", b"#0a0").replace(b"Original", b"Verified")
+        self.assertEqual(self.sync(*draft)["status"], "already_captured")
+        self.assertNotIn(url, json.dumps(self.sync("status")))
+        result = self.sync("record", "--key", "panel", "--state", "done",
+                           "--title", "Panel", "--summary", "Verified")
+        self.assertEqual(result, {"status": "queued"})
+        self.assertTrue(self.server.entered.wait(5))
+        self.assertFalse(self.server.release.is_set())
+        self.assertEqual(self.sync("status")["pending"][0]["images"], 2)
+        self.server.release.set()
+        self.wait_for_delivery("list_attachments", "add_attachment", "add_attachment")
+        for call, label, channel in zip(self.server.calls[-2:], ("before", "after"), (0, 1)):
+            args = call["arguments"]
+            self.assertEqual(args["issueId"], 22)
+            self.assertTrue(args["filename"].startswith(label + "-"))
+            self.assertEqual(args["contentType"], "image/jpeg")
+            with Image.open(BytesIO(base64.b64decode(args["contentBase64"]))) as image:
+                self.assertEqual(image.size, (400, 100))
+                self.assertGreater(image.getpixel((250, 75))[channel], 160)
+        self.assertEqual(self.sync("status")["captures"], [])
+        self.server.html = b'<form id="panel"><input type="password"></form>'
+        blocked = self.sync("capture", "--key", "private", "--url", url, "--selector", "#panel")
+        self.assertEqual(blocked, {"status": "capture_failed", "warning": "view_unavailable"})
+        self.assertFalse(self.sync("status")["captures"])
 
     def test_detached_worker_does_not_hold_cli_or_database(self):
         self.assertEqual(self.sync("open")["status"], "empty")

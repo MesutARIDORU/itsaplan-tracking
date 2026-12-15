@@ -68,7 +68,9 @@ On the next explicit bind, the helper upgrades the previous generated tracking b
 
 ## Visual evidence
 
-Only prepare an upload when the user requests it for the issue or the agreed acceptance criteria require it.
+For approved UI changes, follow [automatic UI evidence](delivery.md#automatic-ui-evidence). The built-in local capture uses Node.js 18+ and a Chromium browser. Set `CHROME_BIN` to the browser executable if necessary. Signed-in, interactive and device views use the client's capture tools. The queue and worker handle conversion and upload.
+
+To check a JPEG copy locally, run
 
 ```sh
 python3 scripts/evidence.py "SCREENSHOT" "verification.jpg"

@@ -29,10 +29,13 @@ Open the project you want to track. Start a new chat and say **“Track this pro
 | Request | Result |
 | --- | --- |
 | “Show three designs” or “I like the second one” | Stays in chat. No tracker requests, issues or files. |
-| “Implement the second design” | One local draft. The worker reconciles it with the board when due. |
+| “Implement the second design” | Capture the original UI before editing and keep the approved design with the same outcome. |
 | “Tighten the spacing” | Part of the same work, with no separate update. |
 | “The rollout is blocked pending approval” | An immediate background update with the blocker and next step. |
-| Verified delivery | An immediate summary with the verified result. Files are uploaded only when requested or agreed. |
+| Verified UI change | Capture the same view again. Upload the original, any approved design, and the result to one issue in the background. |
+| Verified backend change | An immediate summary with the verified result. No screenshots. |
+
+The assistant captures only the relevant, shareable UI. Local pages can be captured directly with Chromium. Signed-in and mobile screens use the client's browser or device tools. The first capture stays private until the change is verified. The worker sends compact JPEGs and removes confirmed copies. [Automatic UI evidence](references/delivery.md#automatic-ui-evidence)
 
 Routine changes merge into one draft per outcome. New changes keep the hourly deadline. A reopened project dispatches pending work on the first skill use. With nothing to send, the worker exits. [Worker access](references/setup.md#worker-access) and [queue commands](references/delivery.md#scheduling-and-recovery).
 

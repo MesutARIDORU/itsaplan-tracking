@@ -34,7 +34,7 @@ def drain(q, connection=None):
     completed = 0
     try:
         with (connection or connect)(q.binding["endpoint"]) as call:
-            board = Board(q, call)
+            board = Board(q, call, batch=sum(not job["issue"] for job in jobs) > 1)
             for job in jobs:
                 if not q.allowed():
                     return
@@ -103,7 +103,7 @@ def run(args):
     path = database_path(root, binding)
     if args.action == "_worker" and args.queue != path.parent.name:
         return {"status": "binding_changed"}
-    if not path.exists() and args.action not in ("record", "pause") and not getattr(args, "session", None):
+    if not path.exists() and args.action not in ("record", "capture", "pause") and not getattr(args, "session", None):
         return {"status": "empty", "pending": []}
     q = Outbox(root, binding)
     with closing(q.db):
@@ -112,11 +112,20 @@ def run(args):
             return
         if args.action == "status":
             return q.status(args.key)
+        if args.action == "capture":
+            from capture import CaptureError, stage
+            try:
+                return {"status": stage(q, args)}
+            except CaptureError as exc:
+                return {"status": "capture_failed", "warning": str(exc)}
+        receipt = {}
         if args.action == "record":
+            from capture import record
             if args.session:
                 q.control("open", args.session)
-            result = q.record(args.key, args.title, args.summary, args.state, args.issue,
-                              args.parent, args.before, args.after)
+            result, warning = record(q, args)
+            if warning:
+                receipt["warning"] = warning
         else:
             q.control(args.action, getattr(args, "session", None))
             result = "paused" if q.paused() else "pending" if q.next_due() is not None else "empty"
@@ -124,28 +133,39 @@ def run(args):
             try:
                 launch(q)
             except OSError:
-                return {"status": "saved_locally", "error": "worker_unavailable"}
-        return {"status": result}
+                return {"status": "saved_locally", "error": "worker_unavailable", **receipt}
+        return {"status": result, **receipt}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True,
-                                metavar="{open,record,status,flush,pause,resume}")
-    for name in ("open", "record", "status", "flush", "pause", "resume", "_worker"):
+                                metavar="{open,capture,record,status,flush,pause,resume}")
+    for name in ("open", "capture", "record", "status", "flush", "pause", "resume", "_worker"):
         c = sub.add_parser(name)
         c.add_argument("--workspace", default=".")
         if name in ("open", "record"):
             c.add_argument("--session", help="Stable client session ID for repeated startup events")
         if name == "status":
             c.add_argument("--key", help="Show the latest pending or delivered outcome")
+        if name == "capture":
+            c.add_argument("--key", required=True)
+            source = c.add_mutually_exclusive_group(required=True)
+            source.add_argument("--url", help="Local view to capture before editing and on verified completion")
+            source.add_argument("--before", type=Path, help="Original UI captured by the client's browser or device")
+            source.add_argument("--discard", action="store_true", help="Forget the unpublished capture for this key")
+            c.add_argument("--selector", help="Unique CSS selector of the affected view")
+            c.add_argument("--width", type=int, default=1440)
+            c.add_argument("--height", type=int, default=900)
+            c.add_argument("--new-screen", action="store_true", help="Only capture the new view on completion")
+            c.add_argument("--proposal", type=Path, help="Approved design for this change")
         if name == "record":
             for field in ("key", "title", "summary"):
                 c.add_argument("--" + field, required=True)
             c.add_argument("--state", choices=["progress", *sorted(URGENT)], default="progress")
             c.add_argument("--issue")
             c.add_argument("--parent")
-            for role in ("before", "after"):
+            for role in ("before", "proposal", "after"):
                 c.add_argument("--" + role, type=Path, help="Approved PNG or JPEG screenshot")
         if name == "_worker":
             c.add_argument("--queue", required=True)

@@ -1,8 +1,8 @@
 ---
 name: itsaplan-tracking
-description: Connect a workspace to It’s a Plan, browse issues in chat, and save confirmed deliverables locally for hourly background sync. Skip experiments, prototypes and routine edits.
+description: Track confirmed work in It’s a Plan. Automatically capture before and after screenshots of approved UI changes, upload them in the background, and sync hourly summaries. Skip experiments and prototypes.
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # It’s a Plan
@@ -28,7 +28,24 @@ python3 -B scripts/sync.py record --workspace "WORKSPACE" --key "STABLE-KEY" \
 
 - Keep one stable key and title per deliverable. Use `--issue TEAM-42` for a selected issue. Update the same key with a cumulative summary of one to three sentences, up to 600 characters. Include decisions, verified results, significant blockers or measured improvements. Skip routine logs and file lists. See [delivery](references/delivery.md) for evidence, subtasks and recovery.
 - Ordinary records merge locally until the hourly deadline. Use `blocked` for a real dependency, `suspended` for an agreed hold, and `done` only after verification. Those states dispatch asynchronously. Return to `progress` on resumption. Only `flush` on an explicit request to send now.
-- The helper schedules its own worker. No network calls, polling, sleeping, extra chat updates, separate tracking agents or GitHub checks on the automatic development path. Never wait for an issue ID. A local receipt confirms only queueing. Continue if unavailable. Mention a material tracking problem once when relevant. Never claim an unverified remote result.
+- The helper schedules its own worker. Avoid foreground board calls, polling, extra chat updates, separate tracking agents and GitHub checks on the automatic development path. Never wait for an issue ID. A local receipt confirms only queueing. Continue if unavailable. Mention a material tracking problem once when relevant. Never claim an unverified remote result.
+
+## Automatic UI screenshots
+
+For every approved change with a visible UI effect, capture the actual affected view **before the first edit**. Use one stable outcome key. Do this yourself without asking for files or another approval. Honor any pause or explicit restriction on sharing. Skip backend-only work, exploratory previews, rejected concepts and intermediate edits.
+
+1. Choose a shareable view with safe data. Exclude credentials, personal records, unrelated windows and private content. For a reproducible local page, use `capture --url` with a unique selector for the ready component. Include `--proposal PATH` only when the user has approved a specific design for this implementation.
+2. For a signed-in app, mobile app or interactive state, use the client's browser or device tools to capture the selected region automatically. Save it privately and stage it with `capture --before PATH`. Keep the same viewport, data, filters and open panels for verification. Never take a desktop screenshot or copy a browser profile.
+3. After verifying the change, issue `record --state done` with the same key. The helper automatically recaptures local views. For client captures, take the matching final screenshot yourself and pass `--after PATH`. The worker sends the pair and any approved proposal to the same issue in the background. Delete disposable client captures once safely queued.
+4. For an entirely new screen use `--new-screen` or just the verified final image. If capture fails, try the client tools. Never fabricate the original or send a login or loading screen. Keep the verified text moving and report any remaining evidence gap once. See [capture examples and recovery](references/delivery.md#automatic-ui-evidence).
+
+```sh
+python3 -B scripts/sync.py capture --workspace "WORKSPACE" --key "STABLE-KEY" \
+  --url "http://localhost:8083/report" --selector "#report-grid"
+# After implementing and verifying the change
+python3 -B scripts/sync.py record --workspace "WORKSPACE" --key "STABLE-KEY" \
+  --title "APPROVED OUTCOME" --summary "VERIFIED RESULT" --state done
+```
 
 ## Chat opening
 

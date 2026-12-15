@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import capture
 import project
 import sync
 from mcp_client import SyncError
@@ -39,8 +40,11 @@ class Stub:
             return self.items[a["sequenceNumber"]]
         if method == "get_issue":
             return self.items[a["issueId"]]
-        if method == "search_issues":
-            return [i for i in self.items.values() if a["q"] in i["title"]]
+        if method in ("search_issues", "list_issues"):
+            hits = [i.copy() for i in self.items.values()
+                    if a.get("q", "").casefold() in i["title"].casefold()
+                    and i["columnId"] == a.get("columnId", i["columnId"])]
+            return hits[:a.get("limit", 50)]
         if method == "create_label":
             label = {"id": 83, "name": a["name"], "projectId": 1}
             self.project["labels"].append(label)
@@ -97,6 +101,100 @@ class DeliveryTests(unittest.TestCase):
 
     def record(self, summary="Work approved", **kw):
         return self.q.record("one", "Deliver a report", summary, **kw)
+
+    def capture_args(self, **overrides):
+        fields = dict(key="one", before=None, proposal=None, after=None, url=None, selector=None,
+                      width=1280, height=800, new_screen=False, discard=False, title="Deliver a report",
+                      summary="Verified", state="done", issue=None, parent=None)
+        return Namespace(**{**fields, **overrides})
+
+    def test_staged_ui_survives_restart_and_only_ships_with_done(self):
+        first = self.home / "before.png"
+        first.write_bytes((ROOT / "assets/bakelor-itsaplan.png").read_bytes())
+        final = ROOT / "assets/bakelor-itsaplan-dark.png"
+        proposal = ROOT / "assets/bakelor-itsaplan@2x.png"
+        args = self.capture_args(before=first, proposal=proposal)
+        self.assertEqual(capture.stage(self.q, args), "staged")
+        first.unlink()
+        self.assertEqual(capture.stage(self.q, self.capture_args(before=final)), "already_captured")
+        self.assertFalse(self.q.next_due())
+        self.record()
+        self.q.control("open")
+        self.drain()
+        self.assertFalse(self.board.files)
+        self.assertEqual(self.board.count("list_attachments"), 0)
+        reopened = Outbox(self.root, self.q.binding)
+        self.addCleanup(reopened.db.close)
+        self.assertEqual(reopened.status("one")["captures"][0]["proposal"], 1)
+        self.assertEqual(capture.record(reopened, self.capture_args(after=final)), ("queued", None))
+        self.assertFalse(self.q.staged("one"))
+        self.drain()
+        self.assertEqual([f["filename"].split("-")[0] for f in self.board.files],
+                         ["before", "proposal", "after"])
+        self.assertEqual({f["issueId"] for f in self.board.files}, {1})
+        self.assertFalse(self.q.one("SELECT 1 FROM images"))
+        self.assertEqual(capture.record(reopened, self.capture_args(after=final)), ("unchanged", None))
+        self.drain()
+        self.assertEqual(self.board.count("add_attachment"), 3)
+
+    def test_missing_view_preserves_baseline_and_does_not_hold_up_delivery(self):
+        args = self.capture_args(url="http://127.0.0.1:8083/report", selector="#report")
+        with patch.object(capture, "render", return_value=ROOT / "assets/bakelor-itsaplan.png"):
+            capture.stage(self.q, args)
+        with patch.object(capture, "render", side_effect=capture.CaptureError("view_unavailable")):
+            self.assertEqual(capture.record(self.q, args), ("queued", "view_unavailable"))
+        self.drain()
+        self.assertEqual(self.board.count("create_issue"), 1)
+        self.assertFalse(self.board.files)
+        self.assertTrue(self.q.staged("one"))
+        args.after = ROOT / "assets/bakelor-itsaplan-dark.png"
+        self.assertEqual(capture.record(self.q, args), ("queued", None))
+        self.drain()
+        self.assertEqual(len(self.board.files), 2)
+        self.assertEqual(self.board.count("create_issue"), 1)
+        self.assertEqual(self.board.count("add_comment"), 0)
+
+    def test_incomplete_or_identical_view_is_not_a_pair(self):
+        original = ROOT / "assets/bakelor-itsaplan.png"
+        capture.stage(self.q, self.capture_args(before=original))
+        self.assertEqual(capture.record(self.q, self.capture_args())[1], "after_required")
+        self.assertEqual(capture.record(self.q, self.capture_args(after=original))[1], "unchanged_view")
+        self.assertTrue(self.q.staged("one"))
+        self.assertFalse(self.q.one("SELECT 1 FROM images"))
+
+    def test_ui_capture_respects_pause_key_and_discard(self):
+        self.q.control("pause")
+        args = self.capture_args(url="http://localhost:8083/report", selector="#report")
+        with patch.object(capture, "render") as render:
+            self.assertEqual(capture.stage(self.q, args), "paused")
+            self.q.control("resume")
+            args.new_screen = True
+            self.assertEqual(capture.stage(self.q, args), "staged")
+            self.assertFalse(self.q.status("one")["captures"][0]["before"])
+            capture.record(self.q, self.capture_args(key="other"))
+            args.selector = "#different"
+            with self.assertRaises(ValueError):
+                capture.stage(self.q, args)
+            self.assertEqual(capture.stage(self.q, self.capture_args(discard=True)), "discarded")
+            self.assertFalse(self.q.status()["captures"])
+            render.assert_not_called()
+
+    def test_no_sensitive_or_remote_capture_targets(self):
+        for url in ("https://example.com", "http://localhost@other.test", "file:///etc/hosts",
+                    "http://name:pass@localhost", "http://localhost:8083/?key=secret",
+                    "https://127.0.0.1/#session", "http://localhost.example.com"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                capture.recipe(url, "section", 1200, 800)
+        with self.assertRaises(ValueError):
+            capture.recipe("http://localhost", "", 1280, 900)
+
+    def test_upgrade_existing_queue_preserves_pending_work(self):
+        self.record("Pending")
+        self.q.db.executescript("DROP TABLE captures; PRAGMA user_version=1;")
+        reopened = Outbox(self.root, self.q.binding)
+        self.addCleanup(reopened.db.close)
+        self.assertEqual(reopened.status()["pending"][0]["key"], "one")
+        self.assertFalse(reopened.staged("one"))
 
     def test_hourly_snapshot_not_debounce_and_no_idle_requests(self):
         self.drain()
@@ -283,6 +381,68 @@ class DeliveryTests(unittest.TestCase):
         self.record(state="done", issue="K-1")
         self.drain()
         self.assertEqual(self.q.status()["pending"][0]["error"], "open_subtasks")
+        self.assertFalse(self.board.count("update_issue"))
+
+    def test_fifty_related_issues_do_not_block_a_new_title(self):
+        for i in range(1, 51):
+            self.board.add(i, title=f"Deliver a report for {i}")
+        self.record(state="done")
+        self.drain()
+        self.assertEqual(self.q.status("one")["outcome"]["issue"], "K-51")
+        self.assertEqual(self.board.count("create_issue"), 1)
+
+    def test_exact_match_beyond_default_search_page(self):
+        for i in range(1, 71):
+            self.board.add(i, title=f"Deliver a report for {i}")
+        self.board.add(71, title="Deliver a report")
+        self.record(state="done")
+        self.drain()
+        self.assertEqual(self.q.status("one")["outcome"]["issue"], "K-71")
+        self.assertFalse(self.board.count("create_issue"))
+
+    def test_batch_reuses_compact_titles_and_sees_its_own_creates(self):
+        for i in range(1, 212):
+            self.board.add(i, title=f"Related task {i}")
+        for i in range(15):
+            self.q.record(str(i), f"Work {i}", "Verified", state="done")
+        self.q.record("repeat", "Work 0", "Verified", state="done")
+        self.drain()
+        self.assertEqual(self.board.count("list_issues"), 1)
+        self.assertEqual(self.board.count("search_issues"), 0)
+        self.assertEqual(self.board.count("create_issue"), 15)
+        self.assertEqual(self.q.status("repeat")["outcome"]["error"], "issue_closed")
+        self.assertEqual(len(self.q.status()["pending"]), 1)
+
+    def test_project_at_limit_checks_columns_before_matching(self):
+        for i in range(1, 501):
+            self.board.add(i, title=f"Deliver a report for {i}", columnId=i % 2)
+        self.board.add(501, title="Deliver a report")
+        self.record(state="done")
+        self.drain()
+        self.assertEqual(self.q.status("one")["outcome"]["issue"], "K-501")
+        self.assertFalse(self.board.count("create_issue"))
+
+    def test_incomplete_search_does_not_create_or_move(self):
+        self.board.add(1, title="Deliver a report")
+        for i in range(2, 501):
+            self.board.add(i, title=f"Deliver a report for {i}")
+        self.board.add(501, title="Deliver a report")
+        self.record(state="done")
+        self.drain()
+        self.assertEqual(self.q.status("one")["outcome"]["error"], "incomplete_search")
+        self.assertFalse(self.board.count("create_issue"))
+        self.assertFalse(self.board.count("update_issue"))
+
+    def test_changed_title_is_not_updated_from_stale_search(self):
+        self.board.add(1, title="Deliver a report")
+        def rename(method):
+            if method == "get_issue":
+                self.board.items[1]["title"] = "Someone else's work"
+        self.board.interceptor = rename
+        self.record(state="done")
+        self.drain()
+        self.assertEqual(self.q.status("one")["outcome"]["error"], "issue_mismatch")
+        self.assertFalse(self.board.count("add_comment"))
         self.assertFalse(self.board.count("update_issue"))
 
     def test_other_delivery_and_edits_keep_the_original_hour(self):

@@ -72,7 +72,8 @@ class Outbox:
         if os.name != "nt":
             self.path.chmod(0o600)
         self.db.execute("PRAGMA secure_delete=ON")
-        if not self.db.execute("PRAGMA user_version").fetchone()[0]:
+        version = self.db.execute("PRAGMA user_version").fetchone()[0]
+        if not version:
             self.db.executescript("""
                 PRAGMA auto_vacuum=FULL;
                 BEGIN IMMEDIATE;
@@ -90,6 +91,15 @@ class Outbox:
                 CREATE INDEX IF NOT EXISTS schedule ON jobs(due) WHERE due IS NOT NULL;
                 CREATE INDEX IF NOT EXISTS active_issue ON jobs(issue) WHERE summary IS NOT NULL;
                 PRAGMA user_version=1;
+                COMMIT;
+            """)
+        if version < 2:
+            # A baseline must never be part of a progress, startup or hourly delivery.
+            self.db.executescript("""
+                BEGIN IMMEDIATE;
+                CREATE TABLE IF NOT EXISTS captures(
+                    key TEXT PRIMARY KEY, id TEXT, target TEXT, original BLOB, proposal BLOB);
+                PRAGMA user_version=2;
                 COMMIT;
             """)
 
@@ -129,8 +139,24 @@ class Outbox:
                                    WHERE summary IS NOT NULL""", (time.time(),))
                 self.db.execute("UPDATE settings SET deadline=NULL")
 
+    def staged(self, key):
+        return self.one("SELECT id, target FROM captures WHERE key=?", compact(key, 128))
+
+    def stage(self, key, target, original, proposal):
+        key = compact(key, 128)
+        with self.transaction():
+            if not self.allowed():
+                return "tracking_disabled"
+            if self.staged(key):
+                return "already_captured"
+            if self.one("SELECT 1 FROM jobs WHERE key=? AND state='done'", key):
+                raise ValueError("Use a new key for a separate deliverable")
+            self.db.execute("INSERT INTO captures VALUES(?,?,?,?,?)",
+                            (key, os.urandom(16).hex(), target, original, proposal))
+        return "staged"
+
     def record(self, key, title, summary, state="progress", issue=None, parent=None,
-               before=None, after=None):
+               before=None, after=None, proposal=None, capture_id=None):
         key = compact(key, 128)
         title = compact(title, 160)
         summary = compact(summary, 600)
@@ -141,11 +167,23 @@ class Outbox:
                 raise ValueError("Use an issue identifier from the bound project")
         if self.paused():
             return "paused"
-        images = {slot: image_data(path) for slot, path in (("before", before), ("after", after)) if path}
+        paths = {"before": before, "proposal": proposal, "after": after}
+        images = {slot: image_data(path) for slot, path in paths.items() if path}
         now = time.time()
         with self.transaction():
             if self.paused():
                 return "paused"
+            if capture_id:
+                if not self.allowed():
+                    return "tracking_disabled"
+                staged = self.one("SELECT * FROM captures WHERE key=? AND id=?", key, capture_id)
+                if not staged or state != "done" or not after:
+                    raise ValueError("The UI capture changed. Check the outcome before completing it.")
+                for slot, data in (("before", staged["original"]), ("proposal", staged["proposal"])):
+                    if data is not None and slot not in images:
+                        images[slot] = digest(data), data
+                # Transfer all snapshots atomically. A failed record keeps the original.
+                self.db.execute("DELETE FROM captures WHERE key=?", (key,))
             old = self.one("SELECT * FROM jobs WHERE key=?", key)
             if old:
                 if (issue and old["issue"] and old["issue"] != issue) or (parent and old["parent"] != parent):
@@ -180,7 +218,7 @@ class Outbox:
                 deadline = now + HOUR
                 self.db.execute("UPDATE settings SET deadline=?", (deadline,))
             transition = not old or state != old["state"] or issue != old["issue"]
-            due = now if state in URGENT and transition else deadline
+            due = now if state in URGENT and (transition or changed) else deadline
             if old and old["summary"] and not transition:
                 # Keep the earliest batch, a startup flush, or a retry already in progress.
                 due = old["due"]
@@ -224,11 +262,14 @@ class Outbox:
                         (reason, time.time() + delay if delay else None, job["key"], job["revision"]))
 
     def status(self, key=None):
+        captures = [dict(row) for row in self.db.execute("""
+            SELECT key, original IS NOT NULL AS before, proposal IS NOT NULL AS proposal,
+                   target IS NOT NULL AS auto_after FROM captures WHERE ? IS NULL OR key=?""", (key, key))]
         if key:
             row = self.one("""SELECT key, issue, state, error, due, summary IS NOT NULL AS pending
                               FROM jobs WHERE key=?""", key)
-            return {"paused": self.paused(), "outcome": dict(row) if row else None}
+            return {"paused": self.paused(), "outcome": dict(row) if row else None, "captures": captures}
         pending = [dict(row) for row in self.db.execute("""SELECT key,issue,state,due,error,
                    (SELECT count(*) FROM images WHERE key=j.key) AS images
                    FROM jobs j WHERE summary IS NOT NULL""")]
-        return {"paused": self.paused(), "pending": pending}
+        return {"paused": self.paused(), "pending": pending, "captures": captures}

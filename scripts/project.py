@@ -23,10 +23,17 @@ Start and deliver the main work without waiting. If delegation is unavailable, s
 Reuse the issue and record only material decisions, real blockers and verified outcomes. No automatic attachments."""
 
 
-RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
+HOURLY_RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
 For confirmed deliverables use itsaplan-tracking. On first use in a new session run its local open command once.
 Save only agreed decisions, real blockers and verified results to its local queue. No automatic attachments.
 Continue without waiting. The skill sends hourly summaries in the background. Never delegate tracking to an agent."""
+
+RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
+For confirmed deliverables use itsaplan-tracking. On first use in a new session run its local open command once.
+For approved UI changes automatically capture the affected view before the first edit and again after verification.
+Use the skill's capture command and the same key for done. Include an approved design if available. Exclude sensitive data.
+Save only agreed decisions, real blockers and verified results. Continue without waiting. The worker uploads UI screenshots
+on completion and sends hourly summaries in the background. Never delegate tracking to an agent."""
 
 
 def receipt(root):
@@ -70,7 +77,7 @@ def instructions(path):
             raise ValueError(f"{path.name} içinde eksik veya yinelenen It’s a Plan bloğu var.")
         # Preserve pauses, hand-edited instructions and the original line endings.
         new = newline.join((BEGIN, RULE.replace("\n", newline), END))
-        for previous in (LEGACY_RULE, DELEGATE_RULE):
+        for previous in (LEGACY_RULE, DELEGATE_RULE, HOURLY_RULE):
             old = newline.join((BEGIN, previous.replace("\n", newline), END))
             text = text.replace(old, new, 1)
         return text.encode("utf-8")

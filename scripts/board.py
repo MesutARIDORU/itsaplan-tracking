@@ -9,12 +9,15 @@ from mcp_client import SyncError
 from outbox import digest
 
 
+ISSUE_LIMIT = 500  # Maximum supported by both list_issues and search_issues.
+
+
 def fingerprint(text):
     return digest(text.encode())
 
 
 class Board:
-    def __init__(self, outbox, call):
+    def __init__(self, outbox, call, *, batch=False):
         self.q = outbox
         self.call = call
         self.ref = outbox.binding["projectRef"]
@@ -25,6 +28,13 @@ class Board:
                 p.get("archivedAt") or p.get("mcpEnabled") is False):
             raise SyncError("project_mismatch")
         self.columns = {c["id"]: c["stateType"] for c in self.data["columns"]}
+        # A Board lives for one drain only. Never reuse titles across projects or batches.
+        self.titles = None
+        self.columns_truncated = False
+        if batch:
+            rows = self.request("list_issues", projectKey=self.ref, limit=ISSUE_LIMIT, view="compact")
+            if len(rows) < ISSUE_LIMIT:
+                self.index_titles(rows)
 
     def request(self, method, **args):
         if not self.q.allowed():
@@ -66,16 +76,45 @@ class Board:
         self.save(job, intent=intent)
         return self.request(method, **args)
 
+    def index_titles(self, rows):
+        titles = {}
+        for row in rows:
+            titles.setdefault(row["title"].strip().casefold(), set()).add(row["id"])
+        self.titles = titles
+
+    def matching_ids(self, title):
+        key = title.strip().casefold()
+        if self.titles is None:
+            hits = self.request("search_issues", projectKey=self.ref, q=title,
+                                view="compact", limit=ISSUE_LIMIT)
+            if len(hits) < ISSUE_LIMIT:
+                return {row["id"] for row in hits if row["title"].strip().casefold() == key}
+            # A full fuzzy search page cannot prove that a title is unique or absent.
+            # Only accept a complete inventory, even if a partial one has an exact hit.
+            if self.columns_truncated or not self.columns:
+                raise SyncError("incomplete_search")
+            rows = []
+            for cid in self.columns:
+                page = self.request("list_issues", projectKey=self.ref, columnId=cid,
+                                    limit=ISSUE_LIMIT, view="compact")
+                if len(page) >= ISSUE_LIMIT:
+                    self.columns_truncated = True
+                    raise SyncError("incomplete_search")
+                rows.extend(page)
+            self.index_titles(rows)
+        return self.titles.get(key, set())
+
     def find(self, job):
         if job["issue"]:
             return self.by_number(job["issue"])
-        hits = self.request("search_issues", projectKey=self.ref, q=job["title"], view="full")
-        exact = [i for i in hits if i["title"].strip().casefold() == job["title"].casefold()]
-        if len(exact) > 1 or len(hits) >= 50:
+        exact = self.matching_ids(job["title"])
+        if len(exact) > 1:
             raise SyncError("select_issue")
         if exact:
-            issue = self.request("get_issue", issueId=exact[0]["id"])
-            if issue["id"] != exact[0]["id"]:
+            issue_id, = exact
+            issue = self.request("get_issue", issueId=issue_id)
+            if (issue["id"] != issue_id or
+                    issue["title"].strip().casefold() != job["title"].casefold()):
                 raise SyncError("issue_mismatch")
             return self.verify(issue)
         if job["intent"] == "create":
@@ -105,6 +144,8 @@ class Board:
             fields["typeId"] = default["id"]
         fields["labelIds"] = [self.label(job)]
         issue = self.verify(self.write(job, "create", "create_issue", **fields))
+        if self.titles is not None:
+            self.titles.setdefault(job["title"].casefold(), set()).add(issue["id"])
         self.save(job, issue=issue["identifier"], intent=None, note=fingerprint(job["summary"]))
         return issue
 
@@ -124,7 +165,8 @@ class Board:
         self.save(job, note=key, intent=None)
 
     def images(self, job, issue):
-        rows = self.q.db.execute("SELECT * FROM images WHERE key=? ORDER BY slot DESC",
+        rows = self.q.db.execute("""SELECT * FROM images WHERE key=?
+                                  ORDER BY CASE slot WHEN 'before' THEN 0 WHEN 'proposal' THEN 1 ELSE 2 END""",
                                  (job["key"],)).fetchall()
         if not rows:
             return

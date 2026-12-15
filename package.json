@@ -1,6 +1,6 @@
 {
   "name": "itsaplan-tracking",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Install the It’s a Plan project-tracking skill for Codex, Gemini, Antigravity and Claude.",
   "license": "UNLICENSED",
   "bin": {
@@ -16,7 +16,8 @@
     "agents/openai.yaml",
     "assets/",
     "references/",
-    "scripts/*.py"
+    "scripts/*.py",
+    "scripts/capture.cjs"
   ],
   "repository": {
     "type": "git",
