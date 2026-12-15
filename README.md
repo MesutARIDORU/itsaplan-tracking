@@ -43,6 +43,8 @@ Open the project you want to track. Start a new chat and say **“Track this pro
 
 The assistant captures only the relevant, shareable UI. Local pages can be captured directly with Chromium. Signed-in and mobile screens use the client's browser or device tools. The first capture stays private until the change is verified. The worker sends compact JPEGs and removes confirmed copies. [Automatic UI evidence](references/delivery.md#automatic-ui-evidence)
 
+For signed-in views, the capture command returns a private `afterPath` for that change. The assistant saves the verified screenshot there. Completion picks it up automatically and uploads both views to the same issue. The receipt distinguishes local `queuedImages` from `confirmedImages`. Missing captures appear in `missingEvidence` on startup and in local status until resolved. Use `--no-ui` for work with no visible effect.
+
 Routine changes merge into one draft per outcome. New changes keep the hourly deadline. A reopened project dispatches pending work on the first skill use. With nothing to send, the worker exits. [Worker access](references/setup.md#worker-access) and [queue commands](references/delivery.md#scheduling-and-recovery).
 
 Click a confirmed issue identifier to open it. The `AI` label identifies issues and subtasks created by this skill.

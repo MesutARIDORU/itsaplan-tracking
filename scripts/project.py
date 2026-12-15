@@ -35,7 +35,7 @@ Use the skill's capture command and the same key for done. Include an approved d
 Save only agreed decisions, real blockers and verified results. Continue without waiting. The worker uploads UI screenshots
 on completion and sends hourly summaries in the background. Never delegate tracking to an agent."""
 
-RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
+PLANNING_RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
 For confirmed deliverables use itsaplan-tracking. On first use in a new session run its local open command once.
 Apply the skill's planning rules to the bound project. Reuse or create initiatives for approved phases and milestones,
 and cycles for confirmed work periods. Respect project scheduling rules. Keep ordinary fixes as issues.
@@ -43,6 +43,16 @@ For approved UI changes automatically capture the affected view before the first
 Use the skill's capture command and the same key for done. Include an approved design if available. Exclude sensitive data.
 Save only agreed plans, decisions, real blockers and verified results. Continue without waiting. The worker uploads UI
 screenshots on completion and sends hourly summaries in the background. Never delegate tracking to an agent."""
+
+RULE = """Respect any pause of It’s a Plan tracking. Skip experiments, prototypes, previews and routine iterations.
+For confirmed deliverables use itsaplan-tracking. On first use in a new session run its local open command once.
+Apply the skill's planning rules. Reuse or create initiatives for approved phases and milestones, and cycles for confirmed work periods.
+For approved UI changes capture the actual shareable view before the first edit and again after verification.
+Run sync.py capture with the same workspace and key as record. Use --url with --selector for local pages.
+For signed-in or mobile views stage --before PATH, then save the verified screenshot to afterPath or pass --after PATH.
+On done check queuedImages, confirmedImages and warning. Recover missingEvidence on the same key. Use --no-ui only for nonvisual work.
+Never share sensitive data. Save only decisions, blockers and verified results. Continue without waiting.
+The worker uploads screenshots on completion and sends hourly summaries in the background. Never delegate tracking to an agent."""
 
 
 def receipt(root):
@@ -86,13 +96,28 @@ def instructions(path):
             raise ValueError(f"{path.name} içinde eksik veya yinelenen It’s a Plan bloğu var.")
         # Preserve pauses, hand-edited instructions and the original line endings.
         new = newline.join((BEGIN, RULE.replace("\n", newline), END))
-        for previous in (LEGACY_RULE, DELEGATE_RULE, HOURLY_RULE, CAPTURE_RULE):
+        for previous in (LEGACY_RULE, DELEGATE_RULE, HOURLY_RULE, CAPTURE_RULE, PLANNING_RULE):
             old = newline.join((BEGIN, previous.replace("\n", newline), END))
             text = text.replace(old, new, 1)
         return text.encode("utf-8")
     gap = "" if not text else newline if text.endswith("\n") else newline * 2
     body = "\n".join([BEGIN, RULE, END, ""]).replace("\n", newline)
     return existing + (gap + body).encode("utf-8")
+
+
+def refresh_rules(root):
+    """Upgrade only exact, generated blocks in a confirmed, enabled workspace."""
+    with locked(root / ".itsaplan/project.json"):
+        for name in ("AGENTS.md", "GEMINI.md", "CLAUDE.md"):
+            target = root / name
+            if target.is_symlink() or not target.is_file():
+                continue
+            existing = target.read_bytes()
+            if BEGIN.encode() not in existing:
+                continue
+            upgraded = instructions(target)
+            if existing != upgraded and target.read_bytes() == existing:
+                write_bytes(target, upgraded, mode=target.stat().st_mode & 0o777)
 
 
 def bind(args):

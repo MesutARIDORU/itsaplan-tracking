@@ -103,7 +103,7 @@ def run(args):
     path = database_path(root, binding)
     if args.action == "_worker" and args.queue != path.parent.name:
         return {"status": "binding_changed"}
-    if not path.exists() and args.action not in ("record", "plan", "capture", "pause") and not getattr(args, "session", None):
+    if not path.exists() and args.action not in ("open", "record", "plan", "capture", "pause") and not getattr(args, "session", None):
         return {"status": "empty", "pending": []}
     q = Outbox(root, binding)
     with closing(q.db):
@@ -113,9 +113,14 @@ def run(args):
         if args.action == "status":
             return q.status(args.key)
         if args.action == "capture":
-            from capture import CaptureError, stage
+            from capture import CaptureError, stage, final_path
             try:
-                return {"status": stage(q, args)}
+                receipt = {"status": stage(q, args)}
+                if receipt["status"] in ("staged", "already_captured"):
+                    output = final_path(q, q.staged(args.key))
+                    if output:
+                        receipt["afterPath"] = str(output)
+                return receipt
             except CaptureError as exc:
                 return {"status": "capture_failed", "warning": str(exc)}
         receipt = {}
@@ -132,10 +137,24 @@ def run(args):
             result, warning = record(q, args)
             if warning:
                 receipt["warning"] = warning
+            if args.state == "done" and not q.paused() and not args.no_ui:
+                outcome = q.status(args.key)["outcome"]
+                if outcome:
+                    receipt.update({k: outcome[k] for k in ("queuedImages", "confirmedImages")})
         else:
             q.control(args.action, getattr(args, "session", None))
             result = "paused" if q.paused() else "pending" if q.next_due() is not None else "empty"
         if not q.paused():
+            if args.action == "open" or getattr(args, "session", None):
+                from project import refresh_rules
+                try:
+                    if q.allowed():
+                        refresh_rules(root)
+                except (OSError, ValueError):
+                    receipt["rulesWarning"] = "workspace_instructions_unchanged"
+                gaps = q.evidence_gaps()
+                if gaps:
+                    receipt["missingEvidence"] = gaps
             try:
                 launch(q)
             except OSError:
@@ -177,6 +196,9 @@ def main():
             c.add_argument("--parent")
             for role in ("before", "proposal", "after"):
                 c.add_argument("--" + role, type=Path, help="Approved PNG or JPEG screenshot")
+            c.add_argument("--detail", type=Path, action="append", default=[],
+                           help="Additional verified UI state for this outcome (repeatable)")
+            c.add_argument("--no-ui", action="store_true", help="Confirm there was no visible UI change")
         if name == "_worker":
             c.add_argument("--queue", required=True)
     args = parser.parse_args()

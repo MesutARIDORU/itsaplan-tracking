@@ -45,12 +45,25 @@ class TrackingInstructionTests(unittest.TestCase):
             def contents(rule):
                 return newline.join(("Tracking paused.", project.BEGIN,
                                      rule.replace("\n", newline), project.END, "Local notes")).encode()
-            for legacy in (project.LEGACY_RULE, project.DELEGATE_RULE, project.HOURLY_RULE, project.CAPTURE_RULE):
+            for legacy in (project.LEGACY_RULE, project.DELEGATE_RULE, project.HOURLY_RULE, project.CAPTURE_RULE,
+                           project.PLANNING_RULE):
                 file.write_bytes(contents(legacy))
                 self.assertEqual(project.instructions(file), contents(project.RULE))
             custom = contents(project.LEGACY_RULE + "\nCustom exception")
             file.write_bytes(custom)
             self.assertEqual(project.instructions(file), custom)
+
+    def test_refresh_preserves_custom_rules_and_missing_files(self):
+        managed = self.root / "AGENTS.md"
+        custom = self.root / "CLAUDE.md"
+        managed.write_text("\n".join(["My rules", project.BEGIN, project.HOURLY_RULE, project.END]))
+        custom.write_text("\n".join([project.BEGIN, "Do not upload.", project.END]))
+        before = custom.read_bytes()
+        project.refresh_rules(self.root)
+        self.assertIn("afterPath", managed.read_text())
+        self.assertTrue(managed.read_text().startswith("My rules"))
+        self.assertEqual(before, custom.read_bytes())
+        self.assertFalse((self.root / "GEMINI.md").exists())
 
     def test_malformed_block_prevents_partial_workspace_changes(self):
         file = self.root / "CLAUDE.md"

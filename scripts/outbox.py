@@ -109,6 +109,11 @@ class Outbox:
                     if name not in columns:
                         self.db.execute("ALTER TABLE jobs ADD COLUMN " + name + " TEXT")
                 self.db.execute("PRAGMA user_version=3")
+        if version < 4:
+            with self.transaction():
+                if not any(r["name"] == "evidence_gap" for r in self.db.execute("PRAGMA table_info(jobs)")):
+                    self.db.execute("ALTER TABLE jobs ADD COLUMN evidence_gap TEXT")
+                self.db.execute("PRAGMA user_version=4")
 
     @contextmanager
     def transaction(self):
@@ -163,13 +168,13 @@ class Outbox:
         return "staged"
 
     def record(self, key, title, summary, state="progress", issue=None, parent=None,
-               before=None, after=None, proposal=None, capture_id=None, *, plan=None):
+               before=None, after=None, proposal=None, capture_id=None, *, plan=None, details=(), evidence_gap=None):
         key = compact(key, 128)
         title = compact(title, 160)
         summary = compact(summary, 600)
         if state not in URGENT | {"progress", "plan"}:
             raise ValueError("Unknown milestone")
-        if state == "plan" and (not plan or issue or parent or before or proposal or after):
+        if state == "plan" and (not plan or issue or parent or before or proposal or after or details):
             raise ValueError("Use a separate key for a standalone plan")
         for code in (issue, parent):
             if code and not re.fullmatch(re.escape(self.binding["key"]) + r"-[1-9]\d*", code):
@@ -178,6 +183,12 @@ class Outbox:
             return "paused"
         paths = {"before": before, "proposal": proposal, "after": after}
         images = {slot: image_data(path) for slot, path in paths.items() if path}
+        if details and state != "done":
+            raise ValueError("Supplementary views require a verified completion")
+        for path in details:
+            fingerprint, data = image_data(path)
+            # A distinct slot keeps additional views across retries and later corrections.
+            images["detail-" + fingerprint[:16]] = fingerprint, data
         now = time.time()
         with self.transaction():
             if self.paused():
@@ -189,6 +200,8 @@ class Outbox:
                 if not staged or state != "done" or not after:
                     raise ValueError("The UI capture changed. Check the outcome before completing it.")
                 for slot, data in (("before", staged["original"]), ("proposal", staged["proposal"])):
+                    if slot == "before" and data and slot in images and data != images[slot][1]:
+                        raise ValueError("The original differs from the staged capture for this key")
                     if data is not None and slot not in images:
                         images[slot] = digest(data), data
                 # Transfer all snapshots atomically. A failed record keeps the original.
@@ -234,6 +247,7 @@ class Outbox:
             if old and not changed and old["issue"] == issue and old["state"] == state:
                 if ((old["summary"] == summary and old["title"] == title) or
                         (old["summary"] is None and old["delivered"] == digest(summary.encode()))):
+                    self.checkpoint(key, evidence_gap=evidence_gap)
                     return "unchanged"
             deadline = self.one("SELECT deadline FROM settings")[0]
             if deadline is None or deadline <= now:
@@ -255,6 +269,7 @@ class Outbox:
                 issue=excluded.issue, due=excluded.due, plan=excluded.plan,
                 plan_hash=excluded.plan_hash, revision=revision+1""",
                             (key, title, summary, state, issue, parent, due, draft, plan_hash))
+            self.checkpoint(key, evidence_gap=evidence_gap)
             return "queued"
 
     def next_due(self):
@@ -265,7 +280,7 @@ class Outbox:
             "SELECT * FROM jobs WHERE due<=? ORDER BY due, rowid", (time.time(),))]
 
     def checkpoint(self, key, **fields):
-        if not fields or not fields.keys() <= {"issue", "note", "intent"}:
+        if not fields or not fields.keys() <= {"issue", "note", "intent", "evidence_gap"}:
             raise ValueError("Invalid checkpoint")
         columns = ", ".join(field + "=?" for field in fields)
         self.db.execute("UPDATE jobs SET " + columns + " WHERE key=?", (*fields.values(), key))
@@ -289,13 +304,20 @@ class Outbox:
                            WHERE key=? AND revision=?""",
                         (reason, time.time() + delay if delay else None, job["key"], job["revision"]))
 
+    def evidence_gaps(self):
+        return [dict(r) for r in self.db.execute("""SELECT key, issue, evidence_gap AS warning
+                        FROM jobs WHERE evidence_gap IS NOT NULL ORDER BY rowid""")]
+
     def status(self, key=None):
         captures = [dict(row) for row in self.db.execute("""
             SELECT key, original IS NOT NULL AS before, proposal IS NOT NULL AS proposal,
                    target IS NOT NULL AS auto_after FROM captures WHERE ? IS NULL OR key=?""", (key, key))]
         if key:
-            row = self.one("""SELECT key, issue, state, error, due, summary IS NOT NULL AS pending, placement
-                              FROM jobs WHERE key=?""", key)
+            row = self.one("""SELECT key, issue, state, error, due, summary IS NOT NULL AS pending, placement,
+                              evidence_gap AS evidenceGap,
+                              (SELECT count(*) FROM images WHERE key=j.key) AS queuedImages,
+                              (SELECT count(*) FROM sent WHERE issue=j.issue) AS confirmedImages
+                              FROM jobs j WHERE key=?""", key)
             outcome = dict(row) if row else None
             if outcome:
                 outcome.update(json.loads(outcome.pop("placement") or "{}"))
@@ -303,4 +325,5 @@ class Outbox:
         pending = [dict(row) for row in self.db.execute("""SELECT key,issue,state,due,error,
                    (SELECT count(*) FROM images WHERE key=j.key) AS images
                    FROM jobs j WHERE summary IS NOT NULL""")]
-        return {"paused": self.paused(), "pending": pending, "captures": captures}
+        return {"paused": self.paused(), "pending": pending, "captures": captures,
+                "missingEvidence": self.evidence_gaps()}

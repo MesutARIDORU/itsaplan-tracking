@@ -162,6 +162,74 @@ class DeliveryTests(unittest.TestCase):
         self.assertTrue(self.q.staged("one"))
         self.assertFalse(self.q.one("SELECT 1 FROM images"))
 
+    def test_retries_do_not_send_partial_images_or_replace_the_original(self):
+        first = ROOT / "assets/bakelor-itsaplan.png"
+        other = ROOT / "assets/bakelor-itsaplan@2x.png"
+        final = ROOT / "assets/bakelor-itsaplan-dark.png"
+        with self.assertRaises(ValueError):
+            capture.record(self.q, self.capture_args(state="progress", before=first))
+        capture.stage(self.q, self.capture_args(before=first))
+        dest = capture.final_path(self.q, self.q.staged("one"))
+        dest.write_bytes(b"incomplete")
+        self.assertEqual(capture.record(self.q, self.capture_args(before=first, detail=[other])),
+                         ("queued", "invalid_after"))
+        self.drain()
+        self.assertFalse(self.board.files)
+        self.assertTrue(self.q.staged("one"))
+        dest.write_bytes(final.read_bytes())
+        with self.assertRaises(ValueError):
+            capture.record(self.q, self.capture_args(before=other))
+        self.assertTrue(dest.exists())
+        self.assertEqual(capture.record(self.q, self.capture_args()), ("queued", None))
+        self.drain()
+        self.assertEqual(len(self.board.files), 2)
+        self.assertFalse(self.q.evidence_gaps())
+        self.assertFalse(dest.exists())
+
+    def test_client_destination_is_private_and_isolated_and_discarded(self):
+        original = ROOT / "assets/bakelor-itsaplan.png"
+        capture.stage(self.q, self.capture_args(before=original))
+        dest = capture.final_path(self.q, self.q.staged("one"))
+        capture.stage(self.q, self.capture_args(key="two", before=original))
+        other = capture.final_path(self.q, self.q.staged("two"))
+        self.assertNotEqual(dest, other)
+        dest.write_bytes((ROOT / "assets/bakelor-itsaplan-dark.png").read_bytes())
+        self.assertEqual(capture.record(self.q, self.capture_args(key="two"))[1], "after_required")
+        self.assertTrue(self.q.staged("two"))
+        with self.assertRaises(ValueError):
+            capture.record(self.q, self.capture_args(no_ui=True))
+        self.q.control("pause")
+        self.assertEqual(capture.record(self.q, self.capture_args())[0], "paused")
+        self.assertTrue(dest.is_file())
+        self.q.control("resume")
+        capture.stage(self.q, self.capture_args(discard=True))
+        self.assertFalse(dest.exists())
+        self.assertFalse(self.q.one("SELECT 1 FROM images"))
+
+    def test_correction_on_existing_issue_clears_gap_without_reposting(self):
+        original = ROOT / "assets/bakelor-itsaplan.png"
+        final = ROOT / "assets/bakelor-itsaplan-dark.png"
+        extra = ROOT / "assets/bakelor-itsaplan@2x.png"
+        self.assertEqual(capture.record(self.q, self.capture_args())[1], "capture_not_started")
+        self.drain()
+        self.assertTrue(self.q.evidence_gaps())
+        args = self.capture_args(before=original, after=final, detail=[extra, extra])
+        self.assertEqual(capture.record(self.q, args), ("queued", None))
+        self.assertEqual(self.q.status("one")["outcome"]["queuedImages"], 3)
+        self.drain()
+        self.assertEqual(capture.record(self.q, args), ("unchanged", None))
+        self.assertFalse(self.q.evidence_gaps())
+        self.assertEqual(self.q.status("one")["outcome"]["confirmedImages"], 3)
+        self.assertEqual(self.board.count("create_issue"), 1)
+        self.assertEqual(self.board.count("add_comment"), 0)
+        self.assertEqual(self.board.count("add_attachment"), 3)
+        detail = self.capture_args(detail=[ROOT / "assets/bakelor-itsaplan-dark@2x.png"])
+        self.assertEqual(capture.record(self.q, detail), ("queued", None))
+        self.drain()
+        self.assertEqual(capture.record(self.q, detail), ("unchanged", None))
+        self.assertEqual(self.board.count("add_attachment"), 4)
+        self.assertEqual(self.board.count("add_comment"), 0)
+
     def test_ui_capture_respects_pause_key_and_discard(self):
         self.q.control("pause")
         args = self.capture_args(url="http://localhost:8083/report", selector="#report")

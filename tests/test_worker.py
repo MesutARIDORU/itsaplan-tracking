@@ -130,7 +130,7 @@ class WorkerTest(unittest.TestCase):
 
     def test_planning_is_delivered_by_the_detached_worker(self):
         receipt = self.sync("record", "--key", "delivery", "--title", "Export", "--state", "done",
-                            "--summary", "Verified", "--phase", "Pilot", "--cycle", "First rollout",
+                            "--summary", "Verified", "--no-ui", "--phase", "Pilot", "--cycle", "First rollout",
                             "--cycle-start", "2027-01-02", "--cycle-end", "2027-01-12")
         self.assertEqual(receipt, {"status": "queued"})
         self.assertTrue(self.server.entered.wait(5))
@@ -163,7 +163,7 @@ class WorkerTest(unittest.TestCase):
         self.assertNotIn(url, json.dumps(self.sync("status")))
         result = self.sync("record", "--key", "panel", "--state", "done",
                            "--title", "Panel", "--summary", "Verified")
-        self.assertEqual(result, {"status": "queued"})
+        self.assertEqual(result, {"status": "queued", "queuedImages": 2, "confirmedImages": 0})
         self.assertTrue(self.server.entered.wait(5))
         self.assertFalse(self.server.release.is_set())
         self.assertEqual(self.sync("status")["pending"][0]["images"], 2)
@@ -182,6 +182,39 @@ class WorkerTest(unittest.TestCase):
         blocked = self.sync("capture", "--key", "private", "--url", url, "--selector", "#panel")
         self.assertEqual(blocked, {"status": "capture_failed", "warning": "view_unavailable"})
         self.assertFalse(self.sync("status")["captures"])
+
+    def test_client_pair_and_extra_view_are_queued_without_an_after_argument(self):
+        assets = SCRIPTS.parent / "assets"
+        before = assets / "bakelor-itsaplan.png"
+        after = assets / "bakelor-itsaplan-dark.png"
+        other = assets / "bakelor-itsaplan@2x.png"
+        draft = ("capture", "--key", "ui", "--before", str(before))
+        dest = Path(self.sync(*draft)["afterPath"])
+        self.assertEqual(self.sync(*draft)["afterPath"], str(dest))
+        self.assertFalse(dest.is_relative_to(self.root))
+        dest.write_bytes(after.read_bytes())
+        result = self.sync("record", "--key", "ui", "--state", "done", "--title", "List",
+                           "--summary", "Verified", "--detail", str(other))
+        self.assertEqual(result["queuedImages"], 3)
+        self.assertFalse(dest.exists())
+        self.server.release.set()
+        self.wait_for_delivery("list_attachments", *["add_attachment"] * 3)
+        self.assertEqual([c["arguments"]["filename"].split("-")[0] for c in self.server.calls[-3:]],
+                         ["before", "after", "detail"])
+        state = self.sync("status", "--key", "ui")["outcome"]
+        self.assertEqual((state["confirmedImages"], state["queuedImages"]), (3, 0))
+        self.assertFalse(self.sync("status")["missingEvidence"])
+
+    def test_unclassified_text_completion_reports_gap_across_restarts(self):
+        self.server.release.set()
+        args = ("record", "--key", "missing", "--state", "done", "--title", "List", "--summary", "Ready")
+        result = self.sync(*args)
+        self.assertEqual(result["warning"], "capture_not_started")
+        self.wait_for_delivery()
+        gap = self.sync("open")["missingEvidence"][0]
+        self.assertEqual((gap["issue"], gap["key"]), ("T-5", "missing"))
+        self.assertEqual(self.sync(*args, "--no-ui")["status"], "unchanged")
+        self.assertFalse(self.sync("status")["missingEvidence"])
 
     def test_detached_worker_does_not_hold_cli_or_database(self):
         self.assertEqual(self.sync("open")["status"], "empty")

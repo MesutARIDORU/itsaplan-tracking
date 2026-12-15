@@ -2,7 +2,7 @@
 name: itsaplan-tracking
 description: Track confirmed work in It’s a Plan. Organize phases, milestones and sprints into initiatives, cycles and linked issues. Capture UI changes before and after, upload evidence in the background and sync hourly summaries. Skip speculative work.
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # It’s a Plan
@@ -18,7 +18,9 @@ Use the user's language for chat, menus, issues and summaries. Resolve helpers r
 
 ## Automatic tracking
 
-Start work immediately. On first eligible use in a new project session, run `open` once to dispatch leftovers. If the client provides a stable startup ID, you can combine both commands by passing `--session ID` to `record`. Reuse it across the session. For a small verified fix use a single `done` record.
+Start work immediately. On first eligible use in a new project session, run `open` once to dispatch leftovers. Check `missingEvidence` for incomplete captures. If the client provides a stable startup ID, you can combine both commands by passing `--session ID` to `record`. Reuse it across the session.
+
+**Before editing a visible UI**, follow Automatic UI screenshots below, even if the user did not request pictures. Keep the capture key and destination through verification. A small UI fix needs the same pair. Use `--no-ui` on a text-only completion only when the work has no visible effect. A successful local screenshot or a queued text summary alone does not finish UI tracking.
 
 ```sh
 python3 -B scripts/sync.py open --workspace "WORKSPACE"
@@ -50,9 +52,9 @@ The background worker checks project identity, capabilities, existing names and 
 For every approved change with a visible UI effect, capture the actual affected view **before the first edit**. Use one stable outcome key. Do this yourself without asking for files or another approval. Honor any pause or explicit restriction on sharing. Skip backend-only work, exploratory previews, rejected concepts and intermediate edits.
 
 1. Choose a shareable view with safe data. Exclude credentials, personal records, unrelated windows and private content. For a reproducible local page, use `capture --url` with a unique selector for the ready component. Include `--proposal PATH` only when the user has approved a specific design for this implementation.
-2. For a signed-in app, mobile app or interactive state, use the client's browser or device tools to capture the selected region automatically. Save it privately and stage it with `capture --before PATH`. Keep the same viewport, data, filters and open panels for verification. Never take a desktop screenshot or copy a browser profile.
-3. After verifying the change, issue `record --state done` with the same key. The helper automatically recaptures local views. For client captures, take the matching final screenshot yourself and pass `--after PATH`. The worker sends the pair and any approved proposal to the same issue in the background. Delete disposable client captures once safely queued.
-4. For an entirely new screen use `--new-screen` or just the verified final image. If capture fails, try the client tools. Never fabricate the original or send a login or loading screen. Keep the verified text moving and report any remaining evidence gap once. See [capture examples and recovery](references/delivery.md#automatic-ui-evidence).
+2. For signed-in, mobile and interactive views, take the original screenshot using the client's browser or device tools. Save it privately and run `capture --before PATH` immediately. Retain the returned `afterPath`. During verification capture the same region, data, language and viewport directly to that path. If the client returns a different file, pass that file with `--after PATH`. Never take a desktop screenshot or copy a browser profile.
+3. Run `record --state done` with the same key. The helper recaptures local URLs and automatically collects the signed-in screenshot from `afterPath`. Use repeated `--detail PATH` only for useful additional verified views. The background worker sends the images to the same issue. For a new screen use `--new-screen` on URL capture or supply just the verified `--after PATH`.
+4. **Inspect the local receipt before moving on.** Expect two distinct images across `queuedImages` and `confirmedImages` for a pair. On a warning, a missing pair or `missingEvidence`, recover immediately using the same key. If both files already exist, repeat the verified summary with `--before ORIGINAL --after FINAL`. For a missing original, attach the verified final view alone and report the gap once. Never fabricate an earlier state, attach a login screen or bypass sharing restrictions. Keep verified text moving and never wait for remote delivery. See [examples and recovery](references/delivery.md#automatic-ui-evidence).
 
 ```sh
 python3 -B scripts/sync.py capture --workspace "WORKSPACE" --key "STABLE-KEY" \

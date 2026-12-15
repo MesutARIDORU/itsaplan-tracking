@@ -172,7 +172,8 @@ class Board:
 
     def images(self, job, issue):
         rows = self.q.db.execute("""SELECT * FROM images WHERE key=?
-                                  ORDER BY CASE slot WHEN 'before' THEN 0 WHEN 'proposal' THEN 1 ELSE 2 END""",
+                                  ORDER BY CASE slot WHEN 'before' THEN 0 WHEN 'proposal' THEN 1
+                                           WHEN 'after' THEN 2 ELSE 3 END, rowid""",
                                  (job["key"],)).fetchall()
         if not rows:
             return
@@ -185,7 +186,7 @@ class Board:
                 source.write_bytes(row["data"])
                 jpeg, _ = prepare(source, 1600)
             suffix = digest(jpeg)[:24] + ".jpg"
-            name = row["slot"] + "-" + suffix
+            name = row["slot"].split("-", 1)[0] + "-" + suffix
             if not any(n.endswith("-" + suffix) for n in names):
                 result = self.write(job, "image:" + name, "add_attachment", issueId=issue["id"],
                                     filename=name, contentType="image/jpeg",

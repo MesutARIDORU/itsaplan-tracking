@@ -1,6 +1,6 @@
 """Capture only a selected UI surface. No tracker calls or access to browser profiles."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 import json
 import os
 from pathlib import Path
@@ -73,12 +73,29 @@ def render(target, directory):
     return output
 
 
+def final_path(q, staged):
+    """One private destination per baseline. Never search the checkout or a camera roll."""
+    if staged and not staged["target"]:
+        return q.path.with_name("after-" + staged["id"] + ".png")
+    return None
+
+
+def clean_final(path):
+    if path:
+        with suppress(OSError):
+            path.unlink()
+
+
 def stage(q, args):
     key = compact(args.key, 128)
     if not q.allowed():
         return "paused" if q.paused() else "tracking_disabled"
     if args.discard:
-        q.db.execute("DELETE FROM captures WHERE key=?", (key,))
+        with q.transaction():
+            destination = final_path(q, q.staged(key))
+            q.db.execute("DELETE FROM captures WHERE key=?", (key,))
+            q.checkpoint(key, evidence_gap=None)
+        clean_final(destination)
         return "discarded"
     if args.url is not None and not args.url:
         raise ValueError("Missing local URL")
@@ -101,7 +118,17 @@ def stage(q, args):
 
 def record(q, args):
     """Replay just once at verification. A missing final view never blocks the summary."""
-    staged = q.staged(args.key) if args.state == "done" and not q.paused() else None
+    if q.paused():
+        return "paused", None
+    done = args.state == "done"
+    staged = q.staged(args.key) if done else None
+    destination = final_path(q, staged)
+    details = getattr(args, "detail", ())
+    text_only = getattr(args, "no_ui", False)
+    if not done and (args.before or args.after or args.proposal or details):
+        raise ValueError("Stage the view with capture. Attach images only at verified completion.")
+    if text_only and (staged or args.before or args.after or args.proposal or details):
+        raise ValueError("A text-only record cannot replace a UI capture")
     after, warning = args.after, None
     with ExitStack() as stack:
         if staged and not q.allowed():
@@ -112,13 +139,32 @@ def record(q, args):
                     after = render(staged["target"], stack.enter_context(tempfile.TemporaryDirectory()))
                 except CaptureError as exc:
                     warning = str(exc)
+            elif destination.is_file():
+                try:
+                    image_data(destination)
+                    after = destination
+                except (ValueError, OSError):
+                    warning = "invalid_after"
             else:
                 warning = "after_required"
         if staged and after:
             original = q.one("SELECT original FROM captures WHERE id=?", staged["id"])
             if original and original[0] == image_data(after)[1]:
                 after, warning = None, "unchanged_view"
+        if not staged and after and args.before and image_data(after)[0] == image_data(args.before)[0]:
+            return "needs_evidence", "unchanged_view"
+        if done and not staged and not after and not text_only:
+            prior = q.status(args.key)["outcome"]
+            if args.before or args.proposal:
+                return "needs_evidence", "after_required"
+            if not prior or not (prior["queuedImages"] or prior["confirmedImages"]):
+                warning = "capture_not_started"
+        # Never let a retry send the original or supporting views without the final view.
+        incomplete = staged and not after
         status = q.record(args.key, args.title, args.summary, args.state, args.issue, args.parent,
-                          args.before, after, args.proposal, staged["id"] if staged and after else None,
-                          plan=getattr(args, "plan", None))
+                          None if incomplete else args.before, after, None if incomplete else args.proposal,
+                          staged["id"] if staged and after else None, plan=getattr(args, "plan", None),
+                          details=() if incomplete else details, evidence_gap=warning)
+        if staged and after and status in ("queued", "unchanged"):
+            clean_final(destination)
         return status, warning

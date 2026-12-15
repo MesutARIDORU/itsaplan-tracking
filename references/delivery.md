@@ -5,7 +5,7 @@ Use the installed helper from the skill directory. Use `py -3` on Windows if nee
 ```sh
 python3 -B scripts/sync.py record --workspace "WORKSPACE" --key "report-export" \
   --issue "TEAM-42" --title "Export the monthly report" \
-  --state done --summary "The PDF now includes the selected date range. Verified with a two-page report."
+  --state done --no-ui --summary "Verified that the export API rejects invalid date ranges."
 ```
 
 ## What to save
@@ -32,15 +32,18 @@ For a signed-in view, transient menu or mobile device, take the real screenshots
 ```sh
 python3 -B scripts/sync.py capture --workspace "WORKSPACE" --key report-export \
   --before "ORIGINAL.png" --proposal "APPROVED.png"
-# After verifying the result in the same view
+# Save the verified screenshot to the private afterPath returned above.
 python3 -B scripts/sync.py record --workspace "WORKSPACE" --key report-export \
-  --title "Export the monthly report" --state done --summary "Verified the updated export controls." \
-  --after "FINAL.png"
+  --title "Export the monthly report" --state done --summary "Verified the updated export controls."
+python3 -B scripts/sync.py status --workspace "WORKSPACE" --key report-export
 ```
 
 - The first baseline survives restarts, repeated captures and hourly updates. Staging creates no issue. On completion, the helper captures the final view before returning, then queues the set atomically. For a new screen add `--new-screen` to the URL command or pass only `--after` to the completion record.
 - A `capture_failed` receipt means the baseline was unavailable. Use the client tools before editing. If the final view is missing or identical to the original (`unchanged_view`), the helper returns a warning, keeps the baseline local and queues the verified text. Retry the same completion with `--after PATH`. Use `capture --workspace WORKSPACE --key KEY --discard` to remove a canceled or unsafe local draft. This leaves queued and delivered work intact.
-- Files can be PNG or JPEG up to 8 MiB each. The worker converts to JPEG at quality 70, trying 65 then 60 for larger images. It sends `before`, optional `proposal` and `after` in order, skips identical evidence, and removes confirmed copies from the queue. Original files stay untouched.
+- Each client capture has its own `afterPath`. Repeating the capture with the same key recovers that path. If the browser or device saved the result elsewhere, add `--after FINAL.png` to the completion command. The helper removes its private destination after queueing or discarding and leaves other files untouched.
+- Files can be PNG or JPEG up to 8 MiB each. The worker converts to JPEG at quality 70, trying 65 then 60 for larger images. It sends `before`, optional `proposal`, `after` and any extra views in order, skips identical evidence, and removes confirmed copies from the queue. Repeat `--detail PATH` only for distinct, verified states such as a mobile layout or export preview.
+- Inspect the receipt each time. `queuedImages` counts images waiting for this outcome. `confirmedImages` counts images the worker has confirmed on that issue. A warning such as `capture_not_started` or `after_required` needs attention even if the text was delivered. Check `missingEvidence` on startup or with `status`. Use `--no-ui` for completed work with no visible effect.
+- To repair a confirmed delivery, reuse its exact key, issue, title and verified summary with `--state done --before ORIGINAL.png --after FINAL.png`. If only the final view exists, attach it alone and disclose the missing baseline. Avoid recreating historical views. When the pair is already attached, use just `--detail PATH` to add a relevant view. The worker skips previously confirmed images.
 
 ## Scheduling and recovery
 
@@ -48,7 +51,7 @@ Run `python3 -B scripts/sync.py COMMAND --workspace "WORKSPACE"`. The npm entry 
 
 | Command | Effect |
 | --- | --- |
-| `open` | First use of an enabled project session. Dispatch leftovers, then start a fresh hourly window. Use the same `--session ID` for repeated notifications from one startup. |
+| `open` | First use of an enabled project session. Dispatch leftovers, surface missing captures and refresh unedited tracking hints in existing instruction files. Use the same `--session ID` for repeated notifications from one startup. |
 | `capture` | Stage a UI baseline locally. Use `status --key KEY` to check staged images without exposing the URL or image data. |
 | `record` | Save the latest outcome. Ordinary edits keep the original deadline. A real blocker, suspension or verified completion schedules immediate delivery. With `--session ID` it also handles startup once per session. |
 | `plan` | Save an approved initiative or cycle without creating an issue. It shares the normal hourly and startup delivery rules. |
